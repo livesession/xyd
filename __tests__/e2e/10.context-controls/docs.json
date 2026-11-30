@@ -87,11 +87,74 @@
                                         }
                                     }
                                 ]
+                            },
+                            {
+                                "page": "docs/toolkit",
+                                "title": "Toolkit",
+                                "contextControls": [
+                                    {
+                                        "type": "install",
+                                        "label": "Install AI toolkit",
+                                        "options": {
+                                            "description": "Connect your agent to these docs.",
+                                            "link": {
+                                                "label": "See all options",
+                                                "href": "https://example.dev/ai"
+                                            },
+                                            "tabs": [
+                                                {
+                                                    "client": "claude-code",
+                                                    "code": "claude plugin marketplace add https://example.dev/marketplace.json\nclaude plugin install acme@acme"
+                                                },
+                                                {
+                                                    "client": "codex",
+                                                    "code": "codex plugin add acme@acme"
+                                                },
+                                                {
+                                                    "title": "Acme CLI",
+                                                    "icon": "terminal",
+                                                    "code": "acme init"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "type": "dropdown",
+                                        "options": {
+                                            "split": true,
+                                            "controls": [
+                                                "copy",
+                                                "view-markdown",
+                                                "chatgpt",
+                                                "claude",
+                                                {
+                                                    "type": "mcp",
+                                                    "options": {
+                                                        "url": "https://mcp.example.dev/mcp",
+                                                        "name": "acme"
+                                                    }
+                                                },
+                                                "cursor",
+                                                "vscode"
+                                            ]
+                                        }
+                                    }
+                                ]
                             }
                         ]
                     }
                 ]
+            },
+            {
+                "route": "docs/api",
+                "pages": []
             }
         ]
+    },
+    "api": {
+        "openapi": {
+            "source": "./openapi.yaml",
+            "route": "docs/api"
+        }
     }
 }

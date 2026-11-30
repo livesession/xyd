@@ -7,7 +7,7 @@ import { redirect, ScrollRestoration, useLocation, useNavigation } from "react-r
 
 import { MetadataMap, Metadata, Settings, resolveContentVersionSwap, trailingSlashRouteTarget } from "@xyd-js/core"
 import fsSync from "node:fs";
-import { ContentFS, composeAsTocRaw, isAsTocSectionPage } from "@xyd-js/content"
+import { ContentFS, composeAsTocRaw, isAsTocSectionPage, withGeneratedBody } from "@xyd-js/content"
 import { markdownPlugins } from "@xyd-js/content/md"
 import { pageMetaLayout } from "@xyd-js/framework";
 import { mapSettingsToProps } from "@xyd-js/framework/hydration";
@@ -290,7 +290,13 @@ export async function loader({ request }: { request: any }) {
             code = await contentFs.compileContent(composed.raw, composed.filePath)
         } else {
             code = await contentFs.compile(pagePath)
-            rawPage = await contentFs.readRaw(pagePath)
+            // the text "Copy page" copies: a generated reference page's
+            // operation or command after its frontmatter, as its `.md` twin has
+            rawPage = await withGeneratedBody(
+                await contentFs.readRaw(pagePath),
+                pagePath,
+                settings || globalThis.__xydSettings,
+            )
         }
         timedebug.compileEnd
     } else if (!pagePath) {

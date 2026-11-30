@@ -1,19 +1,33 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useLocation } from "react-router";
 
 import {
     CONTENT_VERSION_DEFAULT_PARAM,
     contentVersionValue,
     contextControlDefaults,
+    cursorMCPInstallLink,
+    installTabTitle,
     isContentVersionSwap,
+    isInstallClient,
+    pageMarkdownPath,
     resolveContextControls,
+    vscodeMCPInstallLink,
     type ComponentPageImport,
     type ContextControlAction,
     type ContextControlAppearance,
+    type InstallClientName,
+    type InstallTab,
     type ResolvedContextControl,
 } from "@xyd-js/core";
 import { Button, Icon } from "@xyd-js/components/writer";
-import { ContextDropdown, type ContextDropdownItem } from "@xyd-js/ui";
+import {
+    AgentIcon,
+    ContextDropdown,
+    ContextInstall,
+    isAgentIconName,
+    type AgentIconName,
+    type ContextDropdownItem,
+} from "@xyd-js/ui";
 import { useUXEvents } from "@xyd-js/analytics";
 
 import { useComponents, useMetadata, useRawPage, useSettings } from "../contexts";
@@ -42,18 +56,30 @@ export function useContextControls(appearance?: ContextControlAppearance): Resol
 
 /**
  * Page context controls for ONE appearance slot (`header` | `toc-top` |
- * `toc-bottom`) — contextual page actions, dropdown groups, the
- * content-version switcher, and custom components. Renders nothing when the
- * slot is empty, so themes mount it unconditionally.
+ * `toc-bottom`) — contextual page actions, dropdown groups (a plain menu or
+ * a split button), install panels, the content-version switcher, and custom
+ * components. Renders nothing when the slot is empty, so themes mount it
+ * unconditionally. `placement="title"`: the controls of a title's line (an
+ * API reference page's), aligned to its end.
  */
-export function FwContextControls({ appearance }: { appearance: ContextControlAppearance }) {
+export function FwContextControls({ appearance, placement }: {
+    appearance: ContextControlAppearance
+    placement?: "title"
+}) {
     const controls = useContextControls(appearance)
     if (!controls.length) return null
 
     return <div
         part="context-controls"
         data-appearance={appearance}
-        style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}
+        data-placement={placement}
+        style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: 8,
+            alignItems: "center",
+            ...(placement === "title" ? { justifyContent: "flex-end" } : {}),
+        }}
     >
         {controls.map((control, i) => <$Control key={i} control={control} />)}
     </div>
@@ -66,9 +92,13 @@ function $Control({ control }: { control: ResolvedContextControl }) {
         case "chatgpt":
         case "claude":
         case "mcp":
+        case "cursor":
+        case "vscode":
             return <$ActionButton control={control} />
         case "dropdown":
             return <$Dropdown control={control} />
+        case "install":
+            return <$Install control={control} />
         case "content-version":
             return <$ContentVersion control={control} />
         case "custom":
@@ -78,129 +108,204 @@ function $Control({ control }: { control: ResolvedContextControl }) {
     }
 }
 
-// ── actions ─────────────────────────────────────────────────────────────────
+// ── icons ───────────────────────────────────────────────────────────────────
 
-/** The behavior of one action control: either an href (view-markdown /
- * chatgpt / claude open links) or a click handler (copy / mcp write the
- * clipboard). */
-function useAction(control: ContextControlAction) {
-    const rawPage = useRawPage()
-    const ux = useUXEvents()
-    const slug = useCurrentSlug()
-
-    const mdPath = `/${slug}.md`
-    const absMdUrl = () =>
-        typeof window === "undefined" ? mdPath : `${window.location.origin}${mdPath}`
-    const aiPrompt = () => encodeURIComponent(`Read ${absMdUrl()} so I can ask questions about it.`)
-
-    switch (control.type) {
-        case "copy":
-            return {
-                onSelect: () => {
-                    navigator.clipboard.writeText(rawPage || "")
-                    ux.docs.copy_page({})
-                },
-                copies: true,
-            }
-        case "view-markdown":
-            return { href: mdPath, external: true }
-        case "chatgpt":
-            return { href: `https://chatgpt.com/?q=${aiPrompt()}`, external: true }
-        case "claude":
-            return { href: `https://claude.ai/new?q=${aiPrompt()}`, external: true }
-        case "mcp":
-            return {
-                onSelect: () => navigator.clipboard.writeText(control.options.url),
-                copies: true,
-            }
-    }
+/** The built-in agent icon an action shows when it names none. */
+const ACTION_AGENT_ICONS: Partial<Record<string, AgentIconName>> = {
+    chatgpt: "openai",
+    claude: "claude",
+    cursor: "cursor",
+    vscode: "vscode",
 }
 
-function $ActionButton({ control }: { control: ContextControlAction & { appearance: string } }) {
-    const [done, setDone] = useState(false)
-    const action = useAction(control)
-    const defaults = contextControlDefaults(control.type)
-    const label = control.label ?? defaults.label
-    const icon = done ? "check" : (control.icon ?? defaults.icon)
-
-    if (action.href) {
-        return <a href={action.href} target="_blank" rel="noopener noreferrer" part="context-control-action">
-            <Button icon={<Icon name={icon} size={12} />}>{label}</Button>
-        </a>
-    }
-    return <Button
-        icon={<Icon name={icon} size={12} />}
-        onClick={() => {
-            action.onSelect?.()
-            if (action.copies) {
-                setDone(true)
-                setTimeout(() => setDone(false), 2000)
-            }
-        }}
-    >{label}</Button>
+/** The built-in icon of each known install client. */
+const CLIENT_AGENT_ICONS: Record<InstallClientName, AgentIconName> = {
+    "claude-code": "claude",
+    codex: "codex",
+    cursor: "cursor",
+    vscode: "vscode",
+    antigravity: "antigravity",
+    gemini: "gemini",
+    windsurf: "windsurf",
+    copilot: "copilot",
 }
 
 /** Resolve an icon NAME to an element HERE (framework) — xyd-ui bundles its
- * own copy of the Icon context, so strings passed down never resolve. */
-function iconNode(name?: string): React.ReactNode {
-    return name ? <Icon name={name} size={18} /> : undefined
+ * own copy of the Icon context, so strings passed down never resolve.
+ * `agent:<name>` is a built-in agent icon (`agent:claude`, `agent:vscode`). */
+function iconNode(name?: string, size = 18): React.ReactElement | undefined {
+    if (!name) return undefined
+    const agent = name.startsWith("agent:") ? name.slice("agent:".length) : undefined
+    if (agent !== undefined) {
+        return isAgentIconName(agent) ? <AgentIcon name={agent} size={size} /> : undefined
+    }
+    return <Icon name={name} size={size} />
 }
 
-function $Dropdown({ control }: { control: Extract<ResolvedContextControl, { type: "dropdown" }> }) {
-    // normalizeControl guarantees nested entries are typed actions.
-    const actions = control.options.controls as ContextControlAction[]
-    const defaults = contextControlDefaults("dropdown")
-
-    return <$DropdownShell
-        label={control.label ?? defaults.label}
-        icon={control.icon}
-        rows={actions}
-    />
+/** An action's icon: its own, else its built-in agent icon, else the
+ * default one. */
+function actionIcon(action: ContextControlAction, size = 18): React.ReactElement | undefined {
+    if (action.icon) return iconNode(action.icon, size)
+    const agent = ACTION_AGENT_ICONS[action.type]
+    if (agent) return <AgentIcon name={agent} size={size} />
+    return iconNode(contextControlDefaults(action.type).icon, size)
 }
 
-/** Builds the ContextDropdown items from the grouped action controls. */
-function $DropdownShell({ label, icon, rows }: {
-    label: string
-    icon?: string
-    rows: ContextControlAction[]
-}) {
+/** An install tab's icon: its own, else its known client's. */
+function tabIcon(tab: InstallTab): React.ReactElement | undefined {
+    if (tab.icon) return iconNode(tab.icon, 16)
+    if (tab.client && isInstallClient(tab.client)) {
+        return <AgentIcon name={CLIENT_AGENT_ICONS[tab.client]} size={16} />
+    }
+    return undefined
+}
+
+// ── actions ─────────────────────────────────────────────────────────────────
+
+/** The page's raw-Markdown URL (`<basename>/<slug>.md`) and the prompt that
+ * hands it to an assistant. */
+function usePageMarkdown() {
+    const settings = useSettings()
+    const slug = useCurrentSlug()
+    const path = pageMarkdownPath(settings?.advanced?.basename, slug)
+    const absolute = typeof window === "undefined" ? path : `${window.location.origin}${path}`
+    return { path, prompt: encodeURIComponent(`Read ${absolute} so I can ask questions about it.`) }
+}
+
+/** The menu row / button of one action control: a link (view-markdown,
+ * ChatGPT, Claude, the Cursor and VS Code install deep links) or a
+ * clipboard write (copy, mcp). */
+function useActionItems(actions: ContextControlAction[]): (ContextDropdownItem & { copies?: boolean })[] {
     const rawPage = useRawPage()
     const ux = useUXEvents()
-    const slug = useCurrentSlug()
+    const markdown = usePageMarkdown()
 
-    const mdPath = `/${slug}.md`
-    const absMdUrl = typeof window === "undefined" ? mdPath : `${window.location.origin}${mdPath}`
-    const aiPrompt = encodeURIComponent(`Read ${absMdUrl} so I can ask questions about it.`)
-
-    const items: ContextDropdownItem[] = rows.map((action, i) => {
+    return actions.map((action, i) => {
         const defaults = contextControlDefaults(action.type)
         const base = {
             value: `${action.type}-${i}`,
             label: action.label ?? defaults.label,
             description: action.description ?? defaults.description,
-            icon: iconNode(action.icon ?? defaults.icon),
+            icon: actionIcon(action),
         }
         switch (action.type) {
             case "copy":
                 return {
                     ...base,
+                    copies: true,
                     onSelect: () => {
                         navigator.clipboard.writeText(rawPage || "")
                         ux.docs.copy_page({})
                     },
                 }
             case "view-markdown":
-                return { ...base, href: mdPath, external: true }
+                return { ...base, href: markdown.path, external: true }
             case "chatgpt":
-                return { ...base, href: `https://chatgpt.com/?q=${aiPrompt}`, external: true }
+                return { ...base, href: `https://chatgpt.com/?q=${markdown.prompt}`, external: true }
             case "claude":
-                return { ...base, href: `https://claude.ai/new?q=${aiPrompt}`, external: true }
+                return { ...base, href: `https://claude.ai/new?q=${markdown.prompt}`, external: true }
             case "mcp":
-                return { ...base, onSelect: () => navigator.clipboard.writeText(action.options.url) }
+                return { ...base, copies: true, onSelect: () => navigator.clipboard.writeText(action.options.url) }
+            case "cursor":
+            case "vscode": {
+                // the resolver filled the server in (or dropped the control)
+                const { url = "", name = "" } = action.options ?? {}
+                const href = action.type === "cursor" ? cursorMCPInstallLink(name, url) : vscodeMCPInstallLink(name, url)
+                return { ...base, href, external: true }
+            }
         }
     })
+}
 
-    return <ContextDropdown label={label} icon={iconNode(icon)} items={items} />
+/** `true` for two seconds after `flash()` — a copy action's check mark. */
+function useFlash(): [boolean, () => void] {
+    const [on, setOn] = useState(false)
+    useEffect(() => {
+        if (!on) return
+        const timer = setTimeout(() => setOn(false), 2000)
+        return () => clearTimeout(timer)
+    }, [on])
+    return [on, () => setOn(true)]
+}
+
+function $ActionButton({ control }: { control: ContextControlAction & { appearance: string } }) {
+    const [done, flash] = useFlash()
+    const [item] = useActionItems([control])
+    const icon = done ? <Icon name="check" size={12} /> : actionIcon(control, 12)
+
+    if (item.href) {
+        const newTab = /^https?:/i.test(item.href)
+        return <a
+            href={item.href}
+            target={newTab ? "_blank" : undefined}
+            rel={newTab ? "noopener noreferrer" : undefined}
+            part="context-control-action"
+        >
+            <Button icon={icon}>{item.label}</Button>
+        </a>
+    }
+    return <Button
+        icon={icon}
+        onClick={() => {
+            item.onSelect?.()
+            if (item.copies) flash()
+        }}
+    >{item.label}</Button>
+}
+
+function $Dropdown({ control }: { control: Extract<ResolvedContextControl, { type: "dropdown" }> }) {
+    // normalizeControl guarantees nested entries are typed actions.
+    const actions = control.options.controls as ContextControlAction[]
+    const defaults = contextControlDefaults("dropdown")
+    const items = useActionItems(actions)
+    const [done, flash] = useFlash()
+
+    if (!control.options.split) {
+        return <ContextDropdown
+            label={control.label ?? defaults.label}
+            icon={iconNode(control.icon)}
+            items={items}
+        />
+    }
+
+    // A split button: the first row's action on the button itself — a copy
+    // shows its check mark there for two seconds — every row behind the chevron.
+    const [first] = items
+    const primary: ContextDropdownItem = {
+        ...first,
+        icon: done ? <Icon name="check" size={16} /> : actionIcon(actions[0], 16),
+        onSelect: first.onSelect
+            ? () => {
+                first.onSelect?.()
+                if (first.copies) flash()
+            }
+            : undefined,
+    }
+    return <ContextDropdown
+        label={control.label ?? defaults.label}
+        items={items}
+        primary={primary}
+    />
+}
+
+// ── install ─────────────────────────────────────────────────────────────────
+
+function $Install({ control }: { control: Extract<ResolvedContextControl, { type: "install" }> }) {
+    const defaults = contextControlDefaults("install")
+    const tabs = control.options.tabs.map((tab, i) => ({
+        value: `${tab.client || "custom"}-${i}`,
+        title: installTabTitle(tab),
+        icon: tabIcon(tab),
+        code: tab.code,
+    }))
+
+    return <ContextInstall
+        label={control.label ?? defaults.label}
+        icon={iconNode(control.icon ?? defaults.icon, 16)}
+        description={control.options.description}
+        link={control.options.link}
+        tabs={tabs}
+    />
 }
 
 // ── content-version ─────────────────────────────────────────────────────────

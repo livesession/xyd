@@ -19,6 +19,8 @@ declare global {
         'xyd-subnav-item': React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement>;
         'xyd-toc': React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement>;
         'xyd-toc-item': React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement>;
+        'xyd-context-dropdown': React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement>;
+        'xyd-context-install': React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement>;
       }
     }
   }

@@ -48,6 +48,11 @@ export const AtlasContext = createContext<{
     codeSample?: AtlasCodeSampleConfig,
     sdkTypes?: AtlasSdkTypesConfig,
     playground?: AtlasPlaygroundConfig,
+    /** The page's actions (copy page, install, …) on the title's line: the
+     * FIRST reference of the page draws its title in a row of its own, above
+     * its columns, with these at the row's end. Omit to keep the title in the
+     * reference's first column. */
+    titleActions?: ReactNode,
     Link?: any
 }>({
     syntaxHighlight: null,
@@ -107,6 +112,11 @@ export function useSdkTypes() {
 /** The host's API-playground config, or undefined (no "Run request" button). */
 export function usePlayground() {
     return useContext(AtlasContext).playground
+}
+
+/** The page's title-line actions (AtlasContext `titleActions`), or undefined. */
+export function useTitleActions(): ReactNode {
+    return useContext(AtlasContext).titleActions
 }
 
 export function useSyntaxHighlight() {

@@ -167,5 +167,124 @@ for (const engine of ENGINES) {
             expect(res.ok()).toBe(true);
             expect(await res.text()).toContain('actions-page-marker');
         });
+
+        // ── split button, MCP clients, install panel ────────────────────────
+
+        test('a split dropdown: the first action on the button, every row behind the chevron', async ({ page }) => {
+            await goto(page, '/docs/toolkit');
+
+            const header = slot(page, 'header');
+            const primary = header.locator('[part="context-dropdown-primary"]');
+            await expect(primary).toHaveText(/Copy page/);
+            await primary.click();
+            expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('toolkit-page-marker');
+
+            await header.locator('[part="context-dropdown-trigger"][data-split="true"]').click();
+            const items = page.locator('[part="context-dropdown-item"]');
+            await expect(items).toHaveCount(7);
+            await expect(items.nth(0)).toContainText('Copy page');
+
+            // view-markdown, ChatGPT and Claude read the page's .md twin, in a new tab
+            await expect(items.filter({ hasText: 'View as Markdown' })).toHaveAttribute('href', '/docs/toolkit.md');
+            const chatgpt = items.filter({ hasText: 'Open in ChatGPT' });
+            await expect(chatgpt).toHaveAttribute('target', '_blank');
+            expect(decodeURIComponent((await chatgpt.getAttribute('href'))!)).toContain('/docs/toolkit.md');
+            await expect(chatgpt.locator('[part="agent-icon"][data-agent="openai"]')).toHaveCount(1);
+
+            // Cursor and VS Code: install deep links for the page's MCP server, opened in place
+            const cursor = items.filter({ hasText: 'Connect to Cursor' });
+            const cursorHref = (await cursor.getAttribute('href'))!;
+            expect(cursorHref.startsWith('cursor://anysphere.cursor-deeplink/mcp/install?name=acme&config=')).toBe(true);
+            const config = decodeURIComponent(cursorHref.split('config=')[1]);
+            expect(JSON.parse(Buffer.from(config, 'base64').toString('utf8'))).toEqual({ url: 'https://mcp.example.dev/mcp' });
+            expect(await cursor.getAttribute('target')).toBeNull();
+            await expect(cursor.locator('[part="agent-icon"][data-agent="cursor"]')).toHaveCount(1);
+
+            const vscode = items.filter({ hasText: 'Connect to VS Code' });
+            const vscodeHref = (await vscode.getAttribute('href'))!;
+            expect(vscodeHref.startsWith('vscode:mcp/install?')).toBe(true);
+            expect(JSON.parse(decodeURIComponent(vscodeHref.slice('vscode:mcp/install?'.length)))).toEqual({
+                name: 'acme', type: 'http', url: 'https://mcp.example.dev/mcp',
+            });
+
+            // the MCP row copies the URL
+            await items.filter({ hasText: 'Copy MCP server URL' }).click();
+            expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('https://mcp.example.dev/mcp');
+        });
+
+        test('an install panel: the intro, a tab per client with its icon, the code to copy', async ({ page }) => {
+            await goto(page, '/docs/toolkit');
+
+            await slot(page, 'header').locator('[part="context-install-trigger"]', { hasText: 'Install AI toolkit' }).click();
+            const panel = page.locator('[part="context-install-content"]');
+            await expect(panel).toBeVisible();
+            await expect(panel.locator('[part="context-install-description"]')).toContainText('Connect your agent to these docs.');
+            await expect(panel.locator('[part="context-install-link"]')).toHaveAttribute('href', 'https://example.dev/ai');
+
+            const tabs = panel.getByRole('tab');
+            await expect(tabs).toHaveText(['Claude Code', 'Codex', 'Acme CLI']);
+            await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true');
+            await expect(tabs.nth(0).locator('[part="agent-icon"][data-agent="claude"]')).toHaveCount(1);
+            await expect(tabs.nth(1).locator('[part="agent-icon"][data-agent="codex"]')).toHaveCount(1);
+
+            const code = panel.locator('[part="context-install-code"]');
+            await expect(code).toContainText('claude plugin install acme@acme');
+            await expect(panel.locator('[part="context-install-line"]')).toHaveCount(2);
+
+            // a click and the arrow keys move between the tabs
+            await tabs.nth(1).click();
+            await expect(code).toHaveText('codex plugin add acme@acme');
+            await tabs.nth(1).press('ArrowRight');
+            await expect(tabs.nth(2)).toHaveAttribute('aria-selected', 'true');
+            await expect(tabs.nth(2)).toBeFocused();
+            await expect(code).toHaveText('acme init');
+
+            await panel.locator('[part="context-install-copy"]').click();
+            expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('acme init');
+            await expect(panel.locator('[part="context-install-copy"]')).toHaveAttribute('data-copied', 'true');
+
+            await page.keyboard.press('Escape');
+            await expect(panel).toHaveCount(0);
+        });
+
+        // ── API reference pages ─────────────────────────────────────────────
+
+        // an operation's page is at <route>/<operationId>
+        const OPERATION = '/docs/api/listWidgets';
+
+        test("an API reference page: the header controls on the title's line, at its end", async ({ page }) => {
+            await goto(page, OPERATION);
+
+            const row = page.locator('[part="title-row"]:visible').first();
+            await expect(row.locator('h1')).toHaveText('List widgets');
+            const controls = row.locator('[part="context-controls"][data-appearance="header"][data-placement="title"]');
+            await expect(controls.locator('button', { hasText: 'Copy page' })).toBeVisible();
+            // not above the content any more
+            await expect(page.locator('[part="context-controls"][data-appearance="header"]:not([data-placement="title"])')).toHaveCount(0);
+
+            // on the same line: the controls' box overlaps the title's vertically, to its right
+            const title = await row.locator('h1').boundingBox();
+            const box = await controls.boundingBox();
+            expect(box!.x).toBeGreaterThan(title!.x + title!.width - 1);
+            expect(box!.y).toBeLessThan(title!.y + title!.height);
+            expect(box!.y + box!.height).toBeGreaterThan(title!.y);
+
+            // "Copy page" copies the operation as markdown
+            await controls.locator('button', { hasText: 'Copy page' }).click();
+            const copied = await page.evaluate(() => navigator.clipboard.readText());
+            expect(copied).toContain('# List widgets');
+            expect(copied).toContain('GET https://api.example.com/widgets');
+        });
+
+        test("an API reference page's .md twin holds the operation, and no path of the build machine", async ({ page }) => {
+            const res = await page.request.get(server.getUrl(`${OPERATION}.md`));
+            expect(res.ok()).toBe(true);
+            const md = await res.text();
+            expect(md).toContain('openapi: ~/openapi.yaml#GET /widgets');
+            expect(md).toContain('\n# List widgets\n');
+            expect(md).toContain('```http\nGET https://api.example.com/widgets\n```');
+            expect(md).toContain('- `limit` (integer, default: `20`): The page size.');
+            expect(md).not.toContain(__dirname);
+        });
     });
 }
