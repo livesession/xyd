@@ -146,7 +146,7 @@ export function ContextInstall({ label, icon, description, link, tabs, copyLabel
                         data-tab={current.value}
                     >
                         <pre part="context-install-code"><code>{lines.map((line, i) =>
-                            <span key={i} part="context-install-line">{line}{i < lines.length - 1 ? "\n" : null}</span>
+                            <span key={i} part="context-install-line">{line}</span>
                         )}</code></pre>
                         <button
                             part="context-install-copy"

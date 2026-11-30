@@ -136,31 +136,37 @@ export const globals = css`
                 flex: 1;
                 min-width: 0;
                 margin: 0;
-                padding: 12px 48px 12px 12px;
-                overflow-x: auto;
+                padding: 12px;
                 font-family: var(--xyd-font-family-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
                 font-size: 13px;
                 line-height: 1.6;
                 counter-reset: xyd-install-line;
                 background: transparent;
             }
+            /* a long command wraps, its continuation under its first character */
             [part="context-install-line"] {
+                display: block;
+                min-height: 1.6em;
                 counter-increment: xyd-install-line;
-                white-space: pre;
+                white-space: pre-wrap;
+                overflow-wrap: anywhere;
+                padding-left: calc(1.5em + 12px);
+                text-indent: calc(-1.5em - 12px);
             }
             [part="context-install-line"]::before {
                 content: counter(xyd-install-line);
                 display: inline-block;
                 width: 1.5em;
                 margin-right: 12px;
+                text-indent: 0;
                 text-align: right;
                 color: var(--dark48, var(--dark64));
                 user-select: none;
             }
+            /* beside the code, never over it */
             [part="context-install-copy"] {
-                position: absolute;
-                top: 8px;
-                right: 8px;
+                flex-shrink: 0;
+                margin: 8px 8px 8px 0;
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
