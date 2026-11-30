@@ -95,7 +95,7 @@ function cliFrontmatterPath(cli: unknown): string {
  * resolves it: an `engine.paths` alias first, then `~/` (the docs root), then
  * a relative path from the page's directory.
  */
-function resolveCliSource(source: string, settings: Settings | undefined, cwd: string, pageDir: string): string {
+export function resolveCliSource(source: string, settings: Settings | undefined, cwd: string, pageDir: string): string {
     if (source.startsWith("http://") || source.startsWith("https://")) {
         return source;
     }
@@ -180,7 +180,7 @@ export function cliReferenceMarkdown(reference: Reference): string {
 }
 
 /** The rows of a section as a list: `` - `name` (type, required): description ``. */
-function propertyList(rows: DefinitionProperty[], depth: number): string {
+export function propertyList(rows: DefinitionProperty[], depth: number): string {
     const indent = "  ".repeat(depth);
 
     return rows
@@ -256,17 +256,17 @@ function hasMeta(row: DefinitionProperty, name: string, value: string): boolean 
 }
 
 /** A description as text: a string as is; anything else (a React node) is left out. */
-function text(value: unknown): string {
+export function text(value: unknown): string {
     return typeof value === "string" ? value.trim() : "";
 }
 
 /** A title in a heading: `<command>` and `[command]` stay literal text. */
-function headingText(value: string): string {
+export function headingText(value: string): string {
     return value.replace(/[\\<>[\]*_`]/g, (c) => `\\${c}`);
 }
 
 /** Inline code that holds any run of backticks. */
-function inlineCode(value: string): string {
+export function inlineCode(value: string): string {
     const runs: string[] = value.match(/`+/g) || [];
     const fenceLength = Math.max(0, ...runs.map((run) => run.length)) + 1;
     const ticks = "`".repeat(fenceLength);
@@ -276,7 +276,7 @@ function inlineCode(value: string): string {
 }
 
 /** A fenced code block longer than any backtick run inside it. */
-function fence(code: string, language: string): string {
+export function fence(code: string, language: string): string {
     const runs: string[] = code.match(/`{3,}/g) || [];
     const fenceLength = Math.max(3, ...runs.map((run) => run.length + 1));
     const ticks = "`".repeat(fenceLength);

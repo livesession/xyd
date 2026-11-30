@@ -544,31 +544,23 @@ async function uniformResolver(
             }
 
 
-            // const mdFilePath = path.join(basePath, byCanonical)
-            const absoluteApiFile = path.join(
-                process.cwd(),
-                apiFile,
-            )
-            // const relativeApiFile = path.relative(
-            //     mdFilePath,
-            //     absoluteApiFile
-            // )
-            let resolvedApiFile = absoluteApiFile // TODO: leave absolute or relative?
-            if (apiFile.startsWith("http") || apiFile.startsWith("https")) {
-                resolvedApiFile = apiFile
-            }
+            // The source as the docs root names it (`~/openapi.yaml`, a URL
+            // as is): the frontmatter is published with the page — its HTML
+            // payload and its `.md` twin — so an absolute path would publish
+            // the build machine's directory layout (docsRootSource).
+            const source = docsRootSource(apiFile)
             switch (uniformType) {
                 case "graphql":
-                    meta.graphql = `${resolvedApiFile}#${region}`
+                    meta.graphql = `${source}#${region}`
                     break
                 case "openapi":
-                    meta.openapi = `${resolvedApiFile}#${region}`
+                    meta.openapi = `${source}#${region}`
                     break
                 case "mcp":
-                    meta.mcp = `${resolvedApiFile}#${region}`
+                    meta.mcp = `${source}#${region}`
                     break
                 case "cli":
-                    meta.cli = `${docsRootSource(apiFile)}#${region}`
+                    meta.cli = `${source}#${region}`
                     break
             }
 

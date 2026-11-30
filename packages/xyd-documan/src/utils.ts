@@ -986,8 +986,9 @@ export async function pluginLLMMarkdown(respPluginDocs: PluginOutput) {
     // Access control: get access map to filter protected pages from llms.txt
     const accessMap: Record<string, string> = (globalThis as any).__xydAccessMap || {};
 
-    // The CLI documents the generated command pages name, loaded once per pass.
+    // The CLI and OpenAPI documents the generated pages name, loaded once per pass.
     const cliSpecs = new Map<string, Promise<unknown>>();
+    const openapiSpecs = new Map<string, Promise<any>>();
 
     for (const key of paths) {
         // Skip protected pages - they must not appear in llms.txt
@@ -1019,6 +1020,7 @@ export async function pluginLLMMarkdown(respPluginDocs: PluginOutput) {
                 savePath,
                 respPluginDocs.settings,
                 cliSpecs,
+                openapiSpecs,
             );
 
             // Parse frontmatter and create AST node

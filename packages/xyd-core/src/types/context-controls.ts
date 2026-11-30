@@ -2,20 +2,25 @@ import type { ComponentPageImport } from "./settings";
 
 // ---------------------------------------------------------------------------
 // Page context controls — contextual page actions (copy page, view markdown,
-// open in ChatGPT/Claude, MCP URL), a content-version switcher, explicit
-// dropdown grouping, and fully custom components. Declared globally under
+// open in ChatGPT/Claude, MCP URL, connect the MCP server to Cursor / VS
+// Code), an install panel (one tab of commands per coding agent), a
+// content-version switcher, explicit dropdown grouping (a plain menu or a
+// split button), and fully custom components. Declared globally under
 // `components.contextControls`, per page via frontmatter (`contextControls:`),
 // or on the sidebar page entry (`{ page, contextControls }`). A page-level
 // declaration REPLACES the global one (sidebar entry > frontmatter > global;
 // `[]` opts a page out entirely).
 // ---------------------------------------------------------------------------
 
-/** Where a control renders: the content header row, above the TOC, or below it. */
+/** Where a control renders: the content header row, above the TOC, or below it.
+ * On an API reference page the `header` controls sit on the title's line, at
+ * its right. */
 export type ContextControlAppearance = "header" | "toc-top" | "toc-bottom";
 
 /** Option-less built-in actions usable as bare-string shorthands, e.g.
- * `contextControls: ["copy"]`. */
-export type ContextControlActionName = "copy" | "view-markdown" | "chatgpt" | "claude";
+ * `contextControls: ["copy"]`. `cursor` and `vscode` take the MCP server URL
+ * of the page's `mcp` control. */
+export type ContextControlActionName = "copy" | "view-markdown" | "chatgpt" | "claude" | "cursor" | "vscode";
 
 interface ContextControlBase {
   /** Slot to render in. Default `"header"`. */
@@ -54,7 +59,31 @@ export interface ContextControlMCP extends ContextControlBase {
   options: {
     /** The MCP server URL to copy. */
     url: string;
+    /** The server's name in a client's configuration — what `cursor` and
+     * `vscode` install it as. Default: the site's name as a slug. */
+    name?: string;
   };
+}
+
+/** The options of a `cursor` / `vscode` control: the MCP server to install.
+ * Both default to the page's `mcp` control (its `url` and `name`). */
+export interface ContextControlMCPClientOptions {
+  /** The MCP server URL (a streamable-HTTP endpoint). */
+  url?: string;
+  /** The server's name in the client's configuration. */
+  name?: string;
+}
+
+/** Install the docs' MCP server in Cursor — an install deep link. */
+export interface ContextControlCursor extends ContextControlBase {
+  type: "cursor";
+  options?: ContextControlMCPClientOptions;
+}
+
+/** Install the docs' MCP server in VS Code — an install deep link. */
+export interface ContextControlVSCode extends ContextControlBase {
+  type: "vscode";
+  options?: ContextControlMCPClientOptions;
 }
 
 /** The built-in action controls (leaf buttons / dropdown rows). */
@@ -63,7 +92,9 @@ export type ContextControlAction =
   | ContextControlViewMarkdown
   | ContextControlChatGPT
   | ContextControlClaude
-  | ContextControlMCP;
+  | ContextControlMCP
+  | ContextControlCursor
+  | ContextControlVSCode;
 
 /**
  * EXPLICIT combining: one dropdown whose menu rows are the nested actions
@@ -74,6 +105,59 @@ export interface ContextControlDropdown extends ContextControlBase {
   type: "dropdown";
   options: {
     controls: (ContextControlActionName | ContextControlAction)[];
+    /** A split button: the first row's action on the button itself (e.g.
+     * "Copy page"), a chevron beside it opening every row. Default `false`:
+     * one trigger opening the menu. */
+    split?: boolean;
+  };
+}
+
+/** The coding agents an install tab knows by name: each brings its title
+ * and icon. */
+export type InstallClientName =
+  | "claude-code"
+  | "codex"
+  | "cursor"
+  | "vscode"
+  | "antigravity"
+  | "gemini"
+  | "windsurf"
+  | "copilot";
+
+/** One tab of an `install` panel: a known client (its title and icon) or a
+ * custom tab (a `title`, any `icon`), and the commands to run. */
+export interface InstallTab {
+  /** A known client: the tab takes its title and icon. */
+  client?: InstallClientName;
+  /** The tab's title — required without a `client`, an override with one. */
+  title?: string;
+  /** Icon override — an icon-set name (e.g. `lucide:terminal`) or an image
+   * path. */
+  icon?: string;
+  /** What to run: shown in a code block with a copy button, one command per
+   * line. */
+  code: string;
+  /** The code block's language. Default `"bash"`. */
+  language?: string;
+}
+
+/**
+ * An install panel (e.g. "Install AI toolkit"): a trigger opening a panel
+ * with a short intro, an optional link and one tab per client, each a code
+ * block to copy.
+ */
+export interface ContextControlInstall extends ContextControlBase {
+  type: "install";
+  options: {
+    /** The intro above the tabs. */
+    description?: string;
+    /** A link after the intro (e.g. every install option). */
+    link?: {
+      label: string;
+      href: string;
+    };
+    /** The tabs, in order; the first is open. */
+    tabs: InstallTab[];
   };
 }
 
@@ -127,6 +211,7 @@ export type ContextControl =
   | ContextControlActionName
   | ContextControlAction
   | ContextControlDropdown
+  | ContextControlInstall
   | ContextControlContentVersion
   | ContextControlCustom;
 

@@ -47,7 +47,7 @@ import {
 } from "@xyd-js/framework/react";
 
 import { Theme } from "./Theme";
-import { Metadata } from '@xyd-js/core';
+import { Metadata, isReferencePage } from '@xyd-js/core';
 import { useRef } from 'react';
 import { useUXEvents } from '@xyd-js/analytics';
 import { useUXUnreachableElementTracker } from "@xyd-js/components/uxsdk";
@@ -246,7 +246,9 @@ export class BaseTheme extends Theme {
             <ContentDecorator metaComponent={meta?.component || undefined}>
                 <$Breadcrumbs />
 
-                <FwContextControls appearance="header" />
+                {/* an API reference page draws its title — and the header
+                    controls on that title's line — itself */}
+                {isReferencePage(meta) ? null : <FwContextControls appearance="header" />}
 
                 {children}
             </ContentDecorator>
@@ -294,7 +296,7 @@ export class BaseTheme extends Theme {
                             }} />
                         </div>
                         {copyPageElement}
-                        <FwContextControls appearance="header" />
+                        {isReferencePage(meta) ? null : <FwContextControls appearance="header" />}
                     </div>
 
                     <div part="secondary-content">

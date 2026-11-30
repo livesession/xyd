@@ -17,9 +17,9 @@ import { mapSettingsToProps } from "@xyd-js/framework/hydration";
 import { resolveLocaleSettings } from "@xyd-js/framework/hydration/locale";
 
 import type { Metadata, MetadataMap, Settings, Theme as ThemeSettings } from "@xyd-js/core";
-import { resolveApiSdkConfig, API_SDK_LANGUAGES, API_SDK_HTTP_LANGUAGE } from "@xyd-js/core";
+import { isReferencePage, resolveApiSdkConfig, API_SDK_LANGUAGES, API_SDK_HTTP_LANGUAGE } from "@xyd-js/core";
 import type { INavLinks, IBreadcrumb } from "@xyd-js/ui";
-import { Framework, FwLink, FwLogo, FwLocaleSwitcher, FwSegmentLogoTrailing, useSettings, type FwSidebarItemProps, type IFrameworkI18n } from "@xyd-js/framework/react";
+import { Framework, FwContextControls, FwLink, FwLogo, FwLocaleSwitcher, FwSegmentLogoTrailing, useSettings, type FwSidebarItemProps, type IFrameworkI18n } from "@xyd-js/framework/react";
 import { ReactContent } from "@xyd-js/components/content";
 import { Atlas, AtlasContext, SdkLanguageProvider, type VariantToggleConfig } from "@xyd-js/atlas";
 import AtlasXydPlugin from "@xyd-js/atlas/xydPlugin";
@@ -423,6 +423,10 @@ export default function Layout() {
                                     ? loaderData.metadata.baseMatch
                                     : (lastMatchId || ""),
                                 variantToggles: atlasVariantToggles,
+                                // a reference page's header controls sit on its title's line
+                                titleActions: isReferencePage(loaderData.metadata)
+                                    ? <FwContextControls appearance="header" placement="title" />
+                                    : undefined,
                                 ...(sdkCfg ? {
                                     // 7 switcher entries (6 SDKs + cURL) don't fit a tab
                                     // row — the dropdown is the apitoolchain-proven UI.
