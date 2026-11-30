@@ -3,10 +3,16 @@ import { describe, expect, it } from "vitest";
 import {
   contentVersionValue,
   contextControlDefaults,
+  cursorMCPInstallLink,
   findSidebarContextControls,
+  installTabTitle,
   isContentVersionSwap,
+  isReferencePage,
+  mcpServerName,
+  pageMarkdownPath,
   resolveContentVersionSwap,
   resolveContextControls,
+  vscodeMCPInstallLink,
 } from "../src/context-controls";
 import type { ContextControls, Metadata, Settings } from "../index";
 
@@ -236,5 +242,143 @@ describe("content-version same-URL swap", () => {
       value: "default",
       source: undefined,
     });
+  });
+});
+
+describe("resolveContextControls — MCP clients, split dropdowns, install panels", () => {
+  const MCP = { type: "mcp" as const, options: { url: "https://mcp.acme.dev/mcp", name: "acme" } };
+
+  it("cursor / vscode take the URL and name of the page's mcp control, top-level or a dropdown row", () => {
+    expect(resolveContextControls(settingsWith([MCP, "cursor", "vscode"]), null, "docs/a")).toEqual([
+      { ...MCP, appearance: "header" },
+      { type: "cursor", options: { url: "https://mcp.acme.dev/mcp", name: "acme" }, appearance: "header" },
+      { type: "vscode", options: { url: "https://mcp.acme.dev/mcp", name: "acme" }, appearance: "header" },
+    ]);
+    const [dropdown] = resolveContextControls(
+      settingsWith([{ type: "dropdown", options: { split: true, controls: ["copy", MCP, "cursor", "vscode"] } }]),
+      null,
+      "docs/a",
+    );
+    expect(dropdown).toEqual({
+      type: "dropdown",
+      appearance: "header",
+      options: {
+        split: true,
+        controls: [
+          { type: "copy" },
+          MCP,
+          { type: "cursor", options: { url: "https://mcp.acme.dev/mcp", name: "acme" } },
+          { type: "vscode", options: { url: "https://mcp.acme.dev/mcp", name: "acme" } },
+        ],
+      },
+    });
+  });
+
+  it("an explicit server wins; the name defaults to the URL's host; no URL anywhere drops the control", () => {
+    expect(
+      resolveContextControls(
+        settingsWith([MCP, { type: "cursor", options: { url: "https://other.dev/mcp" } }]),
+        null,
+        "docs/a",
+      )[1],
+    ).toEqual({ type: "cursor", options: { url: "https://other.dev/mcp", name: "acme" }, appearance: "header" });
+    expect(
+      resolveContextControls(settingsWith([{ type: "mcp", options: { url: "https://mcp.acme.dev/mcp" } }, "vscode"]), null, "docs/a")[1],
+    ).toEqual({ type: "vscode", options: { url: "https://mcp.acme.dev/mcp", name: "mcp.acme.dev" }, appearance: "header" });
+    expect(resolveContextControls(settingsWith(["cursor", "copy"]), null, "docs/a")).toEqual([
+      { type: "copy", appearance: "header" },
+    ]);
+    // a dropdown left with nothing is dropped too
+    expect(resolveContextControls(settingsWith([{ type: "dropdown", options: { controls: ["vscode"] } }]), null, "docs/a")).toEqual([]);
+    // split stays off unless asked for
+    expect(
+      resolveContextControls(settingsWith([{ type: "dropdown", options: { controls: ["copy"] } }]), null, "docs/a")[0],
+    ).toEqual({ type: "dropdown", appearance: "header", options: { controls: [{ type: "copy" }] } });
+  });
+
+  it("an install panel keeps its tabs with a command and a title (its own or a known client's)", () => {
+    const out = resolveContextControls(
+      settingsWith([
+        {
+          type: "install",
+          label: "Install AI toolkit",
+          options: {
+            description: "Connect your agent.",
+            link: { label: "See all options", href: "https://example.dev/ai" },
+            tabs: [
+              { client: "claude-code", code: "claude plugin install acme" },
+              { title: "Acme CLI", icon: "lucide:terminal", code: "acme init" },
+              { client: "codex", code: "  " } as never, // no command → dropped
+              { code: "orphan" } as never, // no title, no client → dropped
+              { client: "nope", code: "x" } as never, // an unknown client and no title → dropped
+            ],
+          },
+        },
+        { type: "install", options: { tabs: [{ code: "x" }] } } as never, // nothing left → dropped
+      ]),
+      null,
+      "docs/a",
+    );
+    expect(out).toEqual([
+      {
+        type: "install",
+        label: "Install AI toolkit",
+        appearance: "header",
+        options: {
+          description: "Connect your agent.",
+          link: { label: "See all options", href: "https://example.dev/ai" },
+          tabs: [
+            { client: "claude-code", code: "claude plugin install acme" },
+            { title: "Acme CLI", icon: "lucide:terminal", code: "acme init" },
+          ],
+        },
+      },
+    ]);
+    expect(installTabTitle({ client: "vscode", code: "x" })).toBe("VS Code");
+    expect(installTabTitle({ client: "vscode", title: "Code", code: "x" })).toBe("Code");
+    // an install panel is never a dropdown row
+    expect(
+      resolveContextControls(settingsWith([{ type: "dropdown", options: { controls: [out[0] as never, "copy"] } }]), null, "docs/a")[0],
+    ).toEqual({ type: "dropdown", appearance: "header", options: { controls: [{ type: "copy" }] } });
+  });
+
+  it("defaults for the new types", () => {
+    expect(contextControlDefaults("cursor").label).toBe("Connect to Cursor");
+    expect(contextControlDefaults("vscode").label).toBe("Connect to VS Code");
+    expect(contextControlDefaults("install").label).toBe("Install");
+  });
+});
+
+describe("MCP install links, the page's Markdown URL, reference pages", () => {
+  it("builds Cursor's and VS Code's install deep links", () => {
+    const cursor = cursorMCPInstallLink("acme", "https://mcp.acme.dev/mcp");
+    expect(cursor.startsWith("cursor://anysphere.cursor-deeplink/mcp/install?name=acme&config=")).toBe(true);
+    const config = decodeURIComponent(new URL(cursor.replace("cursor://", "https://")).searchParams.get("config")!);
+    expect(JSON.parse(atob(config))).toEqual({ url: "https://mcp.acme.dev/mcp" });
+
+    const vscode = vscodeMCPInstallLink("acme", "https://mcp.acme.dev/mcp");
+    expect(vscode.startsWith("vscode:mcp/install?")).toBe(true);
+    expect(JSON.parse(decodeURIComponent(vscode.slice("vscode:mcp/install?".length)))).toEqual({
+      name: "acme",
+      type: "http",
+      url: "https://mcp.acme.dev/mcp",
+    });
+    expect(mcpServerName("https://mcp.acme.dev/mcp")).toBe("mcp.acme.dev");
+    expect(mcpServerName("not a url")).toBe("docs");
+  });
+
+  it("the Markdown URL keeps the site's base path; the root page is index.md", () => {
+    expect(pageMarkdownPath(undefined, "docs/a")).toBe("/docs/a.md");
+    expect(pageMarkdownPath("/", "docs/a")).toBe("/docs/a.md");
+    expect(pageMarkdownPath("/reference", "widgets/list")).toBe("/reference/widgets/list.md");
+    expect(pageMarkdownPath("reference/", "/widgets/list")).toBe("/reference/widgets/list.md");
+    expect(pageMarkdownPath("/reference", "")).toBe("/reference/index.md");
+  });
+
+  it("a generated reference page names its source in the frontmatter", () => {
+    expect(isReferencePage({ openapi: "~/openapi.yaml#GET /widgets" } as Metadata)).toBe(true);
+    expect(isReferencePage({ cli: "~/cli.json#widgets list" } as Metadata)).toBe(true);
+    expect(isReferencePage({ title: "Plain" } as Metadata)).toBe(false);
+    expect(isReferencePage(null)).toBe(false);
   });
 });

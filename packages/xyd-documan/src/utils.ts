@@ -60,6 +60,8 @@ import {
     XYD_FOLDER_PATH,
 } from "./const";
 import { CLI } from "./cli";
+import { llmsTxtLinkUrl } from "./llmsTxtLinks";
+import { withGeneratedBody } from "./generatedBody";
 import { componentDependencies, componentsInstall } from "./componentsInstall";
 
 // gray-matter imported via ESM to avoid dynamic require issues in ESM builds
@@ -91,12 +93,7 @@ async function parseFrontmatterAndCreateAST(
             typeof settings?.ai?.llmsTxt !== "string"
                 ? settings?.ai?.llmsTxt?.baseUrl
                 : "";
-        const isAbsolute = /^https?:\/\//i.test(rawPath);
-        const url = isAbsolute
-            ? rawPath
-            : aiBaseUrl
-                ? aiBaseUrl.replace(/\/$/, "") + rawPath
-                : rawPath;
+        const url = llmsTxtLinkUrl(rawPath, settings?.advanced?.basename, aiBaseUrl);
         // Create AST nodes using unist-builder
         const linkNode = u("link", { url }, [u("text", title)]);
 
@@ -989,6 +986,10 @@ export async function pluginLLMMarkdown(respPluginDocs: PluginOutput) {
     // Access control: get access map to filter protected pages from llms.txt
     const accessMap: Record<string, string> = (globalThis as any).__xydAccessMap || {};
 
+    // The CLI and OpenAPI documents the generated pages name, loaded once per pass.
+    const cliSpecs = new Map<string, Promise<unknown>>();
+    const openapiSpecs = new Map<string, Promise<any>>();
+
     for (const key of paths) {
         // Skip protected pages - they must not appear in llms.txt
         const normalizedKey = key.startsWith("/") ? key : `/${key}`;
@@ -1014,7 +1015,13 @@ export async function pluginLLMMarkdown(respPluginDocs: PluginOutput) {
             const keyWithExt = formattedKey.endsWith(savePathExt)
                 ? formattedKey
                 : `${formattedKey}${savePathExt}`;
-            rawRouteFiles[keyWithExt] = content;
+            rawRouteFiles[keyWithExt] = await withGeneratedBody(
+                content,
+                savePath,
+                respPluginDocs.settings,
+                cliSpecs,
+                openapiSpecs,
+            );
 
             // Parse frontmatter and create AST node
             const listItem = await parseFrontmatterAndCreateAST(

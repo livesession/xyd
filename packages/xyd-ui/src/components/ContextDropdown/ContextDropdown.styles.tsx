@@ -40,6 +40,37 @@ export const ContextDropdownHost = css`
             align-items: center;
             color: var(--dark64);
         }
+
+        /* the split button: the action, a divider, the chevron — one pill */
+        [part="context-dropdown-primary"] {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--dark16);
+            border: 0;
+            border-radius: var(--xyd-border-radius-large) 0 0 var(--xyd-border-radius-large);
+            padding: 6px 12px;
+            cursor: pointer;
+            font: inherit;
+            color: var(--dark100);
+            text-decoration: none;
+            transition: background 0.15s;
+        }
+        [part="context-dropdown-primary"]:hover {
+            background: var(--dark32);
+        }
+        button[part="context-dropdown-trigger"][data-split="true"] {
+            gap: 0;
+            padding: 6px 8px;
+            border-radius: 0 var(--xyd-border-radius-large) var(--xyd-border-radius-large) 0;
+            border-left: 1px solid var(--dark32);
+        }
+        button[part="context-dropdown-trigger"][data-split="true"] span[part="context-dropdown-chevron"] svg {
+            transition: transform 0.15s;
+        }
+        button[part="context-dropdown-trigger"][data-split="true"][data-state="open"] span[part="context-dropdown-chevron"] svg {
+            transform: rotate(180deg);
+        }
     }
 `
 
@@ -99,8 +130,15 @@ export const globals = css`
                 min-width: 0;
             }
             [part="context-dropdown-label"] {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
                 font-size: var(--xyd-font-size-medium);
                 font-weight: var(--xyd-font-weight-semibold);
+            }
+            [part="context-dropdown-external"] {
+                display: inline-flex;
+                color: var(--dark64);
             }
             [part="context-dropdown-description"] {
                 font-size: var(--xyd-font-size-small);

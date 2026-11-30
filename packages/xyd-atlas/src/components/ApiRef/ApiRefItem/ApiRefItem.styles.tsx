@@ -30,6 +30,29 @@ export const ApiRefItemRunRequest = css`
 export const ApiRefItemTitleLink = css`
 `;
 
+/** The title's own row (a page with title-line actions): the title at the
+ * start, the actions at the end, the actions wrapping under a long title. */
+export const ApiRefItemTitleRow = css`
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+
+    > :first-child {
+        flex: 1 1 auto;
+        min-width: 0;
+        margin-top: 0;
+        margin-bottom: 0;
+    }
+
+    > [part="title-actions"] {
+        display: flex;
+        flex: 0 0 auto;
+        margin-left: auto;
+    }
+`;
+
 export const ApiRefItemNavbarHost = css`
     margin: 20px 0px;
 `;

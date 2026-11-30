@@ -1,13 +1,13 @@
 import { renderToString } from "react-dom/server";
 import React from "react";
 import * as path from "node:path";
-import { contentVersionValue, isContentVersionSwap, resolveContentVersionSwap, resolveContextControls } from "@xyd-js/core";
+import { contentVersionValue, isContentVersionSwap, resolveContentVersionSwap, resolveContextControls, trailingSlashTarget } from "@xyd-js/core";
 import * as fs from "node:fs";
 
 import { mapSettingsToProps } from "@xyd-js/framework/hydration";
 import { resolveLocaleSettings } from "@xyd-js/framework/hydration/locale";
 import { markdownPlugins } from "@xyd-js/content/md";
-import { ContentFS, composeAsTocRaw } from "@xyd-js/content";
+import { ContentFS, composeAsTocRaw, withGeneratedBody } from "@xyd-js/content";
 
 import { createRouterStore, RouterProvider } from "@xyd-js/router";
 
@@ -16,6 +16,7 @@ import { metaTagsHtml, robotsTxt, sitemapXml, sitemapRoutes } from "./seo";
 import { themePackage, themeShortName } from "./themePkg";
 import { stripReactElements, settingsBundleJs } from "./serialize";
 import { userAppearanceStyle } from "./userCss";
+import { devCssLinksHtml, resolveCssGroups } from "./cssGroups";
 import { resolveShellOnly, authFromCookie, accessAllowed, pageAccess } from "./accessControl";
 import { matchPluginPage, pluginPageMeta } from "./pluginPages";
 export { stripReactElements }; // re-exported for existing consumers
@@ -72,10 +73,7 @@ function renderShell({ settings, bodyHtml, data }: any): string {
     metaTagsHtml(metadata, settings) +
     (favicon ? `<link rel="icon" href="${esc(favicon)}">` : "") +
     `<style>${layer}</style>` +
-    `<link rel="stylesheet" href="/_xyd/theme.css">` +
-    `<link rel="stylesheet" href="/_xyd/components.css">` +
-    `<link rel="stylesheet" href="/_xyd/atlas.css">` +
-    `<link rel="stylesheet" href="/_xyd/ui.css">` +
+    devCssLinksHtml() +
     // theme.appearance overrides (colors + cssTokens) — parity with the Vite path.
     userAppearanceStyle(settings) +
     themeHeadHtml(settings) +
@@ -233,7 +231,12 @@ export async function buildPageData(slug: string, opts: { shellOnly?: boolean; v
   }
 
   return {
-    sidebarGroups, breadcrumbs, navlinks, slug, locale, code, metadata, rawPage, editLink, canPassComponents, shellOnly: false,
+    sidebarGroups, breadcrumbs, navlinks, slug, locale, code, metadata,
+    // the text "Copy page" copies: a generated reference page's operation or
+    // command after its frontmatter, as its `.md` twin has (the compiled
+    // content above stays the file's own)
+    rawPage: composed ? rawPage : await withGeneratedBody(rawPage, pagePath, s),
+    editLink, canPassComponents, shellOnly: false,
     bannerContentCode: bannerCode,
     // marker for the client: which content-version this payload carries (swap
     // pages only) — a static host serves the DEFAULT payload for every query,
@@ -379,16 +382,9 @@ export function cssResolver(HOST: string, themePkg: string) {
       return null;
     }
   };
-  return {
-    "/_xyd/theme.css": [tryResolve(`${themePkg}/index.css`) || pkgDist(themePkg, "dist/index.css")],
-    "/_xyd/components.css": [tryResolve("@xyd-js/components/index.css") || pkgDist("@xyd-js/components", "dist/index.css")],
-    "/_xyd/atlas.css": [
-      tryResolve("@xyd-js/atlas/index.css") || pkgDist("@xyd-js/atlas", "index.css"),
-      tryResolve("@xyd-js/atlas/tokens.css") || pkgDist("@xyd-js/atlas", "tokens.css"),
-      tryResolve("@xyd-js/atlas/styles.css") || pkgDist("@xyd-js/atlas", "styles.css"),
-    ],
-    "/_xyd/ui.css": [tryResolve("@xyd-js/ui/index.css") || pkgDist("@xyd-js/ui", "dist/index.css")],
-  } as Record<string, (string | null)[]>;
+  return Object.fromEntries(
+    resolveCssGroups(themePkg, (spec) => tryResolve(spec), pkgDist).map(([label, files]) => [`/_xyd/${label}.css`, files])
+  ) as Record<string, (string | null)[]>;
 }
 
 // ---- S3: static build (SSG) render ----
@@ -669,6 +665,17 @@ export function start(ThemeCtor: any) {
     return null;
   }
 
+  // A page's `.md` twin when no file on disk answered the request: a generated
+  // API or CLI reference page, or a page with a `source`. It comes from the raw
+  // route files appInit builds (protected pages left out), the map the static
+  // build writes out under the basename (emitRawRouteFiles).
+  function rawMarkdown(pathname: string): string | null {
+    if (!/\.mdx?$/.test(pathname)) return null;
+    const raw: Record<string, string> = (globalThis as any).__xydRawRouteFiles || {};
+    const key = "/" + deriveSlug(pathname);
+    return Object.prototype.hasOwnProperty.call(raw, key) ? raw[key] : null;
+  }
+
   async function serveCss(paths: (string | null)[]): Promise<Response> {
     let out = "";
     for (const p of paths) {
@@ -738,10 +745,12 @@ export function start(ThemeCtor: any) {
         }
         return new Response("{}", { status: 404, headers: { "content-type": "application/json" } });
       }
-      if (url.pathname === "/_xyd/data") {
+      if (url.pathname === "/_xyd/data" || (basename && url.pathname === basename + "/_xyd/data")) {
         // Client-nav JSON: the SAME per-route payload renderPage builds, minus the
         // app-wide settings. buildPageData reads files fresh per request, so the
-        // watcher's reinit/reseed keeps it current with no extra wiring.
+        // watcher's reinit/reseed keeps it current with no extra wiring. The
+        // client asks under `advanced.basename` (the root path stays for a page
+        // loaded before an upgrade).
         const rawSlug = url.searchParams.get("slug") || "index";
         const dslug = deriveSlug("/" + rawSlug.replace(/^\/+/, "")) || "index";
         try {
@@ -799,6 +808,13 @@ export function start(ThemeCtor: any) {
           : new Response("", { status: 404, headers: { "content-type": "text/plain" } });
       }
 
+      // A page's trailing-slash form (/cli/deploy/) redirects to the page; 308
+      // keeps the method. The root and the basename's root are pages themselves.
+      const slashTarget = trailingSlashTarget(url.pathname, basename);
+      if (slashTarget) {
+        return new Response(null, { status: 308, headers: { location: slashTarget + url.search } });
+      }
+
       // Plugin pages (access-control /login, /auth/jwt-callback, …) — render the
       // registered plugin component instead of a docs page. Basename-stripped first.
       let acPath = decodeURIComponent(url.pathname);
@@ -818,6 +834,10 @@ export function start(ThemeCtor: any) {
 
       const asset = await serveStatic(url.pathname);
       if (asset) return asset;
+      const markdown = rawMarkdown(url.pathname);
+      if (markdown !== null) {
+        return new Response(markdown, { headers: { "content-type": "text/markdown; charset=utf-8" } });
+      }
       const slug = deriveSlug(url.pathname);
       // No page for this slug? The root with no index page → redirect to the first
       // page (so `xyd dev` opening `/` lands somewhere); anything else (a stray

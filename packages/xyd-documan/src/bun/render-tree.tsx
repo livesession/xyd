@@ -1,14 +1,14 @@
 import React from "react";
 
 import { Surfaces, SurfaceTarget } from "@xyd-js/framework";
-import { Framework, FrameworkPage, FwLink, FwLogo, FwLocaleSwitcher, FwSegmentLogoTrailing, type IFrameworkI18n } from "@xyd-js/framework/react";
+import { Framework, FrameworkPage, FwContextControls, FwLink, FwLogo, FwLocaleSwitcher, FwSegmentLogoTrailing, type IFrameworkI18n } from "@xyd-js/framework/react";
 import { resolveLocaleSettings } from "@xyd-js/framework/hydration/locale";
 import { ReactContent } from "@xyd-js/components/content";
 import { IconProvider } from "@xyd-js/components/writer";
 import { CoderProvider } from "@xyd-js/components/coder";
 import { SearchButton } from "@xyd-js/components/system";
 import { Atlas, AtlasContext, SdkLanguageProvider } from "@xyd-js/atlas";
-import { resolveApiSdkConfig, API_SDK_LANGUAGES, API_SDK_HTTP_LANGUAGE } from "@xyd-js/core";
+import { isReferencePage, resolveApiSdkConfig, API_SDK_LANGUAGES, API_SDK_HTTP_LANGUAGE } from "@xyd-js/core";
 import AtlasXydPlugin from "@xyd-js/atlas/xydPlugin";
 import { Composer } from "@xyd-js/composer";
 import { Analytics, useAnalytics } from "@xyd-js/analytics";
@@ -368,6 +368,10 @@ export function ShellProviders() {
                     ? (loaderData.metadata as any).baseMatch
                     : "",
                 variantToggles,
+                // a reference page's header controls sit on its title's line
+                titleActions: isReferencePage(loaderData.metadata as any)
+                  ? <FwContextControls appearance="header" placement="title" />
+                  : undefined,
                 ...(sdkCfg
                   ? {
                       // 7 entries (6 SDKs + cURL) → dropdown, the apitoolchain UI.

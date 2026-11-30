@@ -1,4 +1,8 @@
+export * from './AgentIcon';
+
 export * from './ContextDropdown';
+
+export * from './ContextInstall';
 
 export * from './Nav';
 

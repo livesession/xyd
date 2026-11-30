@@ -20,16 +20,22 @@ import { useSdkLanguage, useSdkTypes, useVariantToggles, type VariantToggleConfi
 export interface ApiRefItemProps {
     reference: Reference
     kind?: "secondary"
+    /** The page's actions on the title's line: the title then sits in a row
+     * of its own above the columns, these at its end (wrapping under the
+     * title when the row is too narrow). */
+    titleActions?: React.ReactNode
 }
 
 // TODO: context with current referene?
 export function ApiRefItem({
     kind,
-    reference
+    reference,
+    titleActions,
 }: ApiRefItemProps) {
     const hasExamples = reference.examples?.groups?.length || false
+    const titleRow = kind !== "secondary" && !!titleActions
 
-    let header: React.ReactNode | null = <$IntroHeader reference={reference} />
+    let header: React.ReactNode | null = <$IntroHeader reference={reference} withoutTitle={titleRow} />
     // CLI Tool samples read as tabs even when there's a single labelled example
     // (e.g. `diagrams`); other reference types keep the default (2+ only).
     let examples: React.ReactNode | null = <ApiRefSamples
@@ -47,6 +53,10 @@ export function ApiRefItem({
         data-has-examples={hasExamples ? "true" : undefined}
         className={cn.ApiRefItemHost}
     >
+        {titleRow ? <div part="title-row" className={cn.ApiRefItemTitleRow}>
+            <$Title title={reference.title} />
+            <div part="title-actions">{titleActions}</div>
+        </div> : null}
         <atlas-apiref-item-showcase className={cn.ApiRefItemGrid}>
             <div>
                 {header}
@@ -104,7 +114,7 @@ function $SdkHeader({ signature, method, path, matchPath }: {
     </div>
 }
 
-function $IntroHeader({ reference }: ApiRefItemProps) {
+function $IntroHeader({ reference, withoutTitle }: ApiRefItemProps & { withoutTitle?: boolean }) {
     const sdkTypes = useSdkTypes();
     const sdkLang = useSdkLanguage();
     let topNavbar;
@@ -165,7 +175,7 @@ function $IntroHeader({ reference }: ApiRefItemProps) {
         }
     }
     return <>
-        <$Title title={reference.title} />
+        {withoutTitle ? null : <$Title title={reference.title} />}
 
         {topNavbar}
 
