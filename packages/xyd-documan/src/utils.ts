@@ -62,6 +62,7 @@ import {
 import { CLI } from "./cli";
 import { llmsTxtLinkUrl } from "./llmsTxtLinks";
 import { withGeneratedBody } from "./generatedBody";
+import { mergeHeadEntries } from "./headEntries";
 import { componentDependencies, componentsInstall } from "./componentsInstall";
 
 // gray-matter imported via ESM to avoid dynamic require issues in ESM builds
@@ -695,10 +696,10 @@ export async function appInit(options?: PluginDocsOptions) {
     ];
 
     if (respPluginDocs.settings?.theme) {
-        respPluginDocs.settings.theme.head = [
-            ...(respPluginDocs.settings?.theme?.head || []),
-            ...(preloadSettings.theme?.head || []),
-        ];
+        respPluginDocs.settings.theme.head = mergeHeadEntries(
+            respPluginDocs.settings?.theme?.head,
+            preloadSettings.theme?.head,
+        );
     }
 
     globalThis.__xydBasePath = respPluginDocs.basePath;

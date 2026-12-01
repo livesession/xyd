@@ -1,0 +1,69 @@
+openapi: 3.0.3
+info:
+  title: Widgets
+  version: 1.0.0
+servers:
+  - url: https://api.example.com
+tags:
+  - name: widgets
+paths:
+  /widgets:
+    get:
+      operationId: listWidgets
+      summary: List widgets
+      tags: [widgets]
+      responses:
+        '200':
+          description: The widgets.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Widget'
+    post:
+      operationId: createWidget
+      summary: Create widget
+      tags: [widgets]
+      responses:
+        '201':
+          description: The widget.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Widget'
+  /widgets/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      operationId: replaceWidget
+      summary: Replace widget
+      tags: [widgets]
+      responses:
+        '200':
+          description: The widget.
+    patch:
+      operationId: updateWidget
+      summary: Update widget
+      tags: [widgets]
+      responses:
+        '200':
+          description: The widget.
+    delete:
+      operationId: deleteWidget
+      summary: Delete widget
+      tags: [widgets]
+      responses:
+        '204':
+          description: Deleted.
+components:
+  schemas:
+    Widget:
+      type: object
+      properties:
+        id:
+          type: string
