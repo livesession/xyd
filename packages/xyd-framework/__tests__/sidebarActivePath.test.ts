@@ -56,4 +56,11 @@ describe("sidebarActivePath", () => {
         expect(sidebarActivePath(undefined, "/pets/list")).toBeNull();
         expect(sidebarActivePath([], "/pets/list")).toBeNull();
     });
+
+    it("finds an entry for the root page at the site's root, and no nested group's row", () => {
+        // a "Get started" group listing the root page, then a section's nested group
+        const getStarted: SidebarPathItem[] = [{ href: "/" }, { href: "/guides/auth" }];
+        expect(sidebarActivePath(getStarted, "/")).toEqual([0]);
+        expect(sidebarActivePath(SECTION, "/")).toBeNull();
+    });
 });
