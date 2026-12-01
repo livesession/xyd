@@ -1202,6 +1202,31 @@
       },
       "type": "object"
     },
+    "Atlas": {
+      "additionalProperties": false,
+      "description": "Atlas configuration: how the API reference pages (the pages the `api` sources generate) render.\n\n```json\n{ \"atlas\": { \"sidebar\": { \"methods\": \"icon\" } } }\n```",
+      "properties": {
+        "sidebar": {
+          "$ref": "#/definitions/AtlasSidebar",
+          "description": "The sidebar rows of the API reference pages."
+        }
+      },
+      "type": "object"
+    },
+    "AtlasSidebar": {
+      "additionalProperties": false,
+      "properties": {
+        "methods": {
+          "description": "How an API reference page's HTTP method shows in its sidebar row. `\"badge\"` (default): the method's name after the title (`GET`, `POST`, `DEL`). `\"icon\"`: an arrow in a tinted square before the title: ↙ for a read (`GET`, `HEAD`, `OPTIONS`), ↗ for a write (`POST`, `PUT`, `PATCH`), × for `DELETE`, `</>` for any other method. The current page's square is filled.",
+          "enum": [
+            "badge",
+            "icon"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "Coder": {
       "additionalProperties": false,
       "description": "Coder configuration for the theme, including options like syntax highlighting.",
@@ -3726,6 +3751,10 @@
     "api": {
       "$ref": "#/definitions/API",
       "description": "API Docs configuration"
+    },
+    "atlas": {
+      "$ref": "#/definitions/Atlas",
+      "description": "Atlas configuration: how the API reference pages render"
     },
     "components": {
       "$ref": "#/definitions/Components",

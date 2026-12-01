@@ -17,6 +17,9 @@ export interface Settings {
   /** API Docs configuration */
   api?: API;
 
+  /** Atlas configuration: how the API reference pages render */
+  atlas?: Atlas;
+
   /** Integrations configuration */
   integrations?: Integrations;
 
@@ -1299,6 +1302,31 @@ export interface WebEditorSubHeader {
 // ------ END settings for webeditor END ------
 
 // ------ START settings for API START ------
+/**
+ * Atlas configuration: how the API reference pages (the pages the `api`
+ * sources generate) render.
+ *
+ * ```json
+ * { "atlas": { "sidebar": { "methods": "icon" } } }
+ * ```
+ */
+export interface Atlas {
+  /** The sidebar rows of the API reference pages. */
+  sidebar?: AtlasSidebar;
+}
+
+export interface AtlasSidebar {
+  /**
+   * How an API reference page's HTTP method shows in its sidebar row.
+   * `"badge"` (default): the method's name after the title (`GET`, `POST`,
+   * `DEL`). `"icon"`: an arrow in a tinted square before the title: ↙ for a
+   * read (`GET`, `HEAD`, `OPTIONS`), ↗ for a write (`POST`, `PUT`, `PATCH`),
+   * × for `DELETE`, `</>` for any other method. The current page's square is
+   * filled.
+   */
+  methods?: "badge" | "icon";
+}
+
 /**
  * API Docs configuration interface
  */

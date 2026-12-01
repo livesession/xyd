@@ -27,6 +27,12 @@
         --oas-method-patch-bg: rgba(251, 146, 60, .2);
         --oas-method-patch-color--active: var(--white);
         --oas-method-patch-bg--active: #DA622B;
+
+        /* any other method (sidebar icons only) */
+        --oas-method-other-color: var(--dark80);
+        --oas-method-other-bg: var(--dark16);
+        --oas-method-other-color--active: var(--white);
+        --oas-method-other-bg--active: var(--dark80);
     }
 
     /* Dark mode: the light badge colours fall under 3.5:1 on a dark page. These
@@ -124,5 +130,86 @@
         background-color: var(--method-bg);
         color: var(--method-color);
         font-weight: var(--xyd-font-weight-bold);
+    }
+
+    /* atlas.sidebar.methods: "icon" — the method's arrow in a tinted
+       square before the title, filled on the active row. The square's size,
+       radius and gap to the title are tokens of their own. */
+    [part="method-icon"] {
+        --method-icon-color: var(--oas-method-other-color);
+        --method-icon-bg: var(--oas-method-other-bg);
+        --method-icon-color--active: var(--oas-method-other-color--active);
+        --method-icon-bg--active: var(--oas-method-other-bg--active);
+
+        position: relative;
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: var(--xyd-method-icon-size, 20px);
+        height: var(--xyd-method-icon-size, 20px);
+        margin-right: var(--xyd-method-icon-gap, 10px);
+        border-radius: var(--xyd-method-icon-radius, 6px);
+        background: var(--method-icon-bg);
+        color: var(--method-icon-color);
+    }
+
+    [part="method-icon"][data-atlas-oas-method="GET"] {
+        --method-icon-color: var(--oas-method-get-color);
+        --method-icon-bg: var(--oas-method-get-bg);
+        --method-icon-color--active: var(--oas-method-get-color--active);
+        --method-icon-bg--active: var(--oas-method-get-bg--active);
+    }
+
+    [part="method-icon"][data-atlas-oas-method="POST"] {
+        --method-icon-color: var(--oas-method-post-color);
+        --method-icon-bg: var(--oas-method-post-bg);
+        --method-icon-color--active: var(--oas-method-post-color--active);
+        --method-icon-bg--active: var(--oas-method-post-bg--active);
+    }
+
+    [part="method-icon"][data-atlas-oas-method="PUT"] {
+        --method-icon-color: var(--oas-method-put-color);
+        --method-icon-bg: var(--oas-method-put-bg);
+        --method-icon-color--active: var(--oas-method-put-color--active);
+        --method-icon-bg--active: var(--oas-method-put-bg--active);
+    }
+
+    [part="method-icon"][data-atlas-oas-method="PATCH"] {
+        --method-icon-color: var(--oas-method-patch-color);
+        --method-icon-bg: var(--oas-method-patch-bg);
+        --method-icon-color--active: var(--oas-method-patch-color--active);
+        --method-icon-bg--active: var(--oas-method-patch-bg--active);
+    }
+
+    [part="method-icon"][data-atlas-oas-method="DELETE"] {
+        --method-icon-color: var(--oas-method-delete-color);
+        --method-icon-bg: var(--oas-method-delete-bg);
+        --method-icon-color--active: var(--oas-method-delete-color--active);
+        --method-icon-bg--active: var(--oas-method-delete-bg--active);
+    }
+
+    [part="method-icon"][data-active="true"] {
+        background: var(--method-icon-bg--active);
+        color: var(--method-icon-color--active);
+    }
+
+    /* the row is space-between: the title follows the icon, not the row's end */
+    [part="method-icon"] + [part="item-title"] {
+        flex: 1;
+        min-width: 0;
+    }
+
+    /* the method's name, for assistive technology */
+    [part="method-icon-label"] {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
     }
 }

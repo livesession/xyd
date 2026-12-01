@@ -55,8 +55,10 @@ export function seedGlobals(ThemeCtor: any) {
 
   const surfaces = new Surfaces();
   const atlasXyd = (AtlasXydPlugin as any)()(settings);
-  const sir = atlasXyd?.customComponents?.["AtlasSidebarItemRight"];
-  if (sir) surfaces.define(sir.surface, sir.component);
+  // the atlas's sidebar parts (an API page's method: a badge or an icon), each on its surface
+  for (const custom of Object.values(atlasXyd?.customComponents || {}) as any[]) {
+    surfaces.define(custom.surface, custom.component);
+  }
   // i18n: auto-register the built-in locale switcher on nav.right when
   // navigation.languages[] is configured (parity with plugin-docs layout.tsx).
   if (settings?.navigation?.languages?.length) {

@@ -88,13 +88,9 @@ const settings = globalThis.__xydSettings as Settings
 
 const surfaces = new Surfaces()
 const atlasXyd = AtlasXydPlugin()(settings) // TODO: in the future via standard plugin API
-const SidebarItemRight = atlasXyd?.customComponents?.["AtlasSidebarItemRight"]
-
-if (SidebarItemRight) {
-    surfaces.define(
-        SidebarItemRight.surface,
-        SidebarItemRight.component,
-    )
+// the atlas's sidebar parts (an API page's method: a badge or an icon), each on its surface
+for (const custom of Object.values((atlasXyd as any)?.customComponents || {}) as any[]) {
+    surfaces.define(custom.surface, custom.component)
 }
 
 // i18n: auto-register the built-in locale switcher on `nav.right` when

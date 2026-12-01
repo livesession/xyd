@@ -268,6 +268,29 @@ Objects ▸
 Section headers follow the theme's group-header case: uppercase by default. `theme.appearance.sidebar.groupCase: "none"` shows them as written.
 :::
 
+### Methods In The Sidebar
+
+An operation's row shows its HTTP method after the title, as a badge (`GET`, `POST`, `DEL`). `atlas.sidebar.methods: "icon"` shows it as an icon before the title instead: an arrow in a tinted square, filled on the current page's row. `atlas` holds the settings of how the API reference pages render.
+
+```json
+{
+  "atlas": {
+    "sidebar": {
+      "methods": "icon"
+    }
+  }
+}
+```
+
+| Method | Icon |
+|---|---|
+| `GET`, `HEAD`, `OPTIONS` | ↙ a read: data comes to you |
+| `POST`, `PUT`, `PATCH` | ↗ a write: data goes out |
+| `DELETE` | × |
+| any other | `</>` |
+
+Each method keeps the colors of its badge (the `--oas-method-<method>-color`, `-bg` and, on the current row, `-color--active` and `-bg--active` tokens; `other` for any other method). The square's size, corner radius and gap to the title are `--xyd-method-icon-size`, `--xyd-method-icon-radius` and `--xyd-method-icon-gap`. The method's name stays in the row's text for screen readers, and shows on hover.
+
 ## X-Docs Extension[maxTocDepth=3]
 
 The `x-docs` extension provides additional configuration options to customize your API documentation beyond the standard OpenAPI specification. Use it to control sidebar structure, code snippets, and endpoint visibility.
