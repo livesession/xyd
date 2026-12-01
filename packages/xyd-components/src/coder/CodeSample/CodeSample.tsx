@@ -40,6 +40,12 @@ export interface CodeSampleProps {
     /** Extra action(s) rendered in the code toolbar, right after the copy button
      * (e.g. Atlas's "run request" play icon). */
     codeActions?: React.ReactNode
+    /** Extra control(s) rendered in the code toolbar after the description,
+     * before the language tabs (e.g. Atlas's response status dropdown). */
+    codeControls?: React.ReactNode
+    /** The fewest languages (tabs) the switcher shows with: with fewer it is
+     * hidden and the first one's code shows (`Infinity` hides it always). */
+    languagesMin?: number
     /** Controlled active language (a tab value = `meta || lang`). When set with
      * `onLangChange`, the language switcher is CONTROLLED and shared — every
      * CodeSample fed the same value shows the same language, and switching one
@@ -59,6 +65,8 @@ export const CodeContext = React.createContext<{
     languageIcons?: boolean
     renderLanguage?: (lang: string, meta?: string) => React.ReactNode
     codeActions?: React.ReactNode
+    codeControls?: React.ReactNode
+    languagesMin?: number
     activeLang?: string
     onLangChange?: (lang: string) => void
 }>({})
@@ -118,6 +126,8 @@ function $ThemedCodeSample(props: CodeSampleProps) {
         languageIcons: props.languageIcons,
         renderLanguage: props.renderLanguage,
         codeActions: props.codeActions,
+        codeControls: props.codeControls,
+        languagesMin: props.languagesMin,
         activeLang: props.activeLang,
         onLangChange: props.onLangChange,
     }}>

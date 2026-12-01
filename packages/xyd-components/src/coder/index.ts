@@ -18,10 +18,13 @@ export { CodeSample } from "./CodeSample";
 //
 
 export type {
-    CodeTabsProps
+    CodeTabsProps,
+    CodeSelectProps,
+    CodeSelectOption,
 } from "./CodeTabs";
 export {
-    withCodeTabs
+    withCodeTabs,
+    CodeSelect,
 } from "./CodeTabs";
 //
 

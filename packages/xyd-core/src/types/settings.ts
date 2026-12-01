@@ -1313,6 +1313,32 @@ export interface WebEditorSubHeader {
 export interface Atlas {
   /** The sidebar rows of the API reference pages. */
   sidebar?: AtlasSidebar;
+
+  /** The responses in an operation's examples. */
+  responses?: AtlasResponses;
+
+  /**
+   * Every content-type switch of an operation: a request body's and a
+   * response's, in its definitions and in its examples. `false` hides them
+   * (the first content type shows); `{ "min": 2 }` shows a switch only when
+   * there are at least that many content types to pick from, so a lone
+   * `application/json` is not shown. Shown always by default.
+   */
+  contentTypes?: false | AtlasContentTypes;
+}
+
+export interface AtlasResponses {
+  /**
+   * How a response's status codes are picked in an operation's examples.
+   * `"tabs"` (default): a row of tabs above the response's code.
+   * `"dropdown"`: a dropdown in the code's header, before its content types.
+   */
+  statuses?: "tabs" | "dropdown";
+}
+
+export interface AtlasContentTypes {
+  /** The fewest content types a switch shows with. Default 1. */
+  min?: number;
 }
 
 export interface AtlasSidebar {

@@ -1,0 +1,20 @@
+{
+  "theme": {
+    "name": "gusto",
+    "appearance": {
+      "search": false,
+      "colorScheme": false
+    }
+  },
+  "api": {
+    "openapi": "./openapi.yaml"
+  },
+  "atlas": {
+    "responses": {
+      "statuses": "dropdown"
+    },
+    "contentTypes": {
+      "min": 2
+    }
+  }
+}

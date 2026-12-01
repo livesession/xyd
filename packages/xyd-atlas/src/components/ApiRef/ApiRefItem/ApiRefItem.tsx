@@ -15,7 +15,8 @@ import {
     ApiRefSamples
 } from "@/components/ApiRef";
 import * as cn from "@/components/ApiRef/ApiRefItem/ApiRefItem.styles";
-import { useSdkLanguage, useSdkTypes, useVariantToggles, type VariantToggleConfig } from "@/components/Atlas/AtlasContext";
+import { AtlasContext, useSdkLanguage, useSdkTypes, useVariantToggles, type VariantToggleConfig } from "@/components/Atlas/AtlasContext";
+import { contentTypesShown } from "@/components/Atlas/contentTypes";
 
 export interface ApiRefItemProps {
     reference: Reference
@@ -421,6 +422,7 @@ function findMatchingVariant(variants: DefinitionVariant[], selectedValues: Reco
 
 function $VariantSelects() {
     const { variantToggles, selectedValues, setSelectedValue, variants } = useContext(VariantContext);
+    const { contentTypes } = useContext(AtlasContext);
 
     if (!variants?.length) return null;
 
@@ -465,6 +467,12 @@ function $VariantSelects() {
                 // If no values available, use the current value
                 const displayValues = filteredValues.length > 0 ? filteredValues :
                     (selectedValues[toggle.key] ? [selectedValues[toggle.key]] : availableValues);
+
+                // atlas.contentTypes: a content-type select with fewer types
+                // than its minimum is not shown (the selected one still applies)
+                if (toggle.key === "contentType" && !contentTypesShown(displayValues.length, contentTypes)) {
+                    return null;
+                }
 
                 return (
                     <select

@@ -419,6 +419,10 @@ export default function Layout() {
                                     ? loaderData.metadata.baseMatch
                                     : (lastMatchId || ""),
                                 variantToggles: atlasVariantToggles,
+                                // atlas.responses / atlas.contentTypes: the examples'
+                                // status picker and when a content-type switch shows
+                                responses: settings?.atlas?.responses,
+                                contentTypes: settings?.atlas?.contentTypes,
                                 // a reference page's header controls sit on its title's line
                                 titleActions: isReferencePage(loaderData.metadata)
                                     ? <FwContextControls appearance="header" placement="title" />

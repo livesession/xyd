@@ -370,6 +370,10 @@ export function ShellProviders() {
                     ? (loaderData.metadata as any).baseMatch
                     : "",
                 variantToggles,
+                // atlas.responses / atlas.contentTypes: the examples' status
+                // picker and when a content-type switch shows
+                responses: (settings as any)?.atlas?.responses,
+                contentTypes: (settings as any)?.atlas?.contentTypes,
                 // a reference page's header controls sit on its title's line
                 titleActions: isReferencePage(loaderData.metadata as any)
                   ? <FwContextControls appearance="header" placement="title" />

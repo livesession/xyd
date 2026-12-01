@@ -131,7 +131,7 @@ interface LanguageTabSwitcherProps {
 }
 
 function $LanguageTabSwitcher(props: LanguageTabSwitcherProps) {
-  const { renderLanguage, languageSwitcher, languageIcons, codeActions } =
+  const { renderLanguage, languageSwitcher, languageIcons, codeActions, codeControls, languagesMin } =
     useContext(CodeContext);
   const isSingle = props?.highlighted?.length === 1 && !props.description;
 
@@ -140,6 +140,8 @@ function $LanguageTabSwitcher(props: LanguageTabSwitcherProps) {
       index ===
       self.findIndex((t) => (t.meta || t.lang) === (item.meta || item.lang))
   );
+  // Below its minimum the switcher is hidden; the active (first) code shows.
+  const belowMin = typeof languagesMin === "number" && highlighted.length < languagesMin;
 
   // The label for a language tab/option. Precedence: a consumer `renderLanguage`
   // override → xyd's built-in language icon (when `languageIcons` is on and the
@@ -173,7 +175,7 @@ function $LanguageTabSwitcher(props: LanguageTabSwitcherProps) {
   return (
     <xyd-codetabs-languages
       data-single={String(isSingle)}
-      data-dropdown={asDropdown ? "true" : undefined}
+      data-dropdown={asDropdown || codeControls ? "true" : undefined}
       className={`
         ${cn.CodeTabsLanguagesHost}
     `}
@@ -184,7 +186,9 @@ function $LanguageTabSwitcher(props: LanguageTabSwitcherProps) {
         </div>
       )}
 
-      {asDropdown ? (
+      {codeControls ? <div part="code-controls">{codeControls}</div> : null}
+
+      {belowMin ? null : asDropdown ? (
         <$LanguageDropdown
           highlighted={highlighted}
           value={props.value}
@@ -272,6 +276,61 @@ function $LanguageDropdown(props: LanguageDropdownProps) {
                 <SelectPrimitive.ItemText>
                   {props.label(lang, meta)}
                 </SelectPrimitive.ItemText>
+              </SelectPrimitive.Item>
+            ))}
+          </SelectPrimitive.Viewport>
+        </SelectPrimitive.Content>
+      </SelectPrimitive.Portal>
+    </SelectPrimitive.Root>
+  );
+}
+
+export interface CodeSelectOption {
+  value: string;
+  label: React.ReactNode;
+}
+
+export interface CodeSelectProps {
+  value: string;
+  options: CodeSelectOption[];
+  onValueChange: (value: string) => void;
+  /** The trigger's accessible name, e.g. "Response status". */
+  label: string;
+}
+
+/**
+ * A dropdown for a code toolbar's `codeControls` (e.g. Atlas's response status),
+ * drawn like the language dropdown.
+ */
+export function CodeSelect(props: CodeSelectProps) {
+  const current = props.options.find((o) => o.value === props.value) || props.options[0];
+
+  return (
+    <SelectPrimitive.Root value={props.value} onValueChange={props.onValueChange}>
+      <SelectPrimitive.Trigger part="code-select-trigger" aria-label={props.label}>
+        <span part="code-select-value">{current?.label}</span>
+        <SelectPrimitive.Icon part="code-select-arrow">
+          <$ChevronsUpDown />
+        </SelectPrimitive.Icon>
+      </SelectPrimitive.Trigger>
+
+      <SelectPrimitive.Portal>
+        <SelectPrimitive.Content
+          part="code-select-content"
+          className={cn.LanguageSelectContent}
+          position="popper"
+          sideOffset={4}
+          align="start"
+        >
+          <SelectPrimitive.Viewport>
+            {props.options.map((option) => (
+              <SelectPrimitive.Item
+                part="code-select-item"
+                className={cn.LanguageSelectItem}
+                value={option.value}
+                key={option.value}
+              >
+                <SelectPrimitive.ItemText>{option.label}</SelectPrimitive.ItemText>
               </SelectPrimitive.Item>
             ))}
           </SelectPrimitive.Viewport>
