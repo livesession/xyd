@@ -100,7 +100,8 @@ UISidebar.Item = function SidebarItem({
 
     const ButtonOrAnchor = ghost ? "div" : button ? 'button' : Link
 
-    let h = href?.endsWith("/") ? href.slice(0, -1) : href
+    // A trailing slash goes, except on the site's root (`/`), which is a link too.
+    let h = href && href !== "/" && href.endsWith("/") ? href.slice(0, -1) : href
 
     let target = ""
     if (href?.startsWith("http://") || href?.startsWith("https://")) {

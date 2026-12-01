@@ -439,7 +439,14 @@ function normalizeHref(href: string) {
     return `/${href}`
 }
 
-function safePageLink(page: string): string {
+/**
+ * A page's link in the sidebar, the previous / next links and an asToc host:
+ * the root page (`index`) is the site's root `/`, as a tab's link has it
+ * (`pageLink`); any other page is its path. Before, `index` linked to `/index`,
+ * which is never the current path, so its row never showed as the current one.
+ */
+export function safePageLink(page: string): string {
+    if (page === "index" || page === "/index") return "/"
     return page?.startsWith("/") ? page : `/${page}`
 }
 
