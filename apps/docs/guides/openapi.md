@@ -291,6 +291,29 @@ An operation's row shows its HTTP method after the title, as a badge (`GET`, `PO
 
 Each method keeps the colors of its badge (the `--oas-method-<method>-color`, `-bg` and, on the current row, `-color--active` and `-bg--active` tokens; `other` for any other method). The square's size, corner radius and gap to the title are `--xyd-method-icon-size`, `--xyd-method-icon-radius` and `--xyd-method-icon-gap`. The method's name stays in the row's text for screen readers, and shows on hover.
 
+### Response Statuses And Content Types
+
+An operation's examples show its responses one status at a time, picked in a row of tabs above the response's code, and each status's content types (`application/json`, …) as tabs in the code's header. Two `atlas` settings change that:
+
+```json
+{
+  "atlas": {
+    "responses": {
+      "statuses": "dropdown"
+    },
+    "contentTypes": {
+      "min": 2
+    }
+  }
+}
+```
+
+- **`atlas.responses.statuses`**: `"tabs"` (the default) or `"dropdown"`. With the dropdown the statuses are picked in the response code's header, before its content types.
+- **`atlas.contentTypes`**: every content-type switch of an operation: a request body's and a response's, in the definitions and in the examples.
+  - `{ "min": 2 }` shows a switch only when there are at least two content types to pick from, so a lone `application/json` is not shown.
+  - `false` hides them all; the first content type shows.
+  - By default every switch shows.
+
 ## X-Docs Extension[maxTocDepth=3]
 
 The `x-docs` extension provides additional configuration options to customize your API documentation beyond the standard OpenAPI specification. Use it to control sidebar structure, code snippets, and endpoint visibility.

@@ -1,6 +1,9 @@
 export type {
-    CodeTabsProps
+    CodeTabsProps,
+    CodeSelectProps,
+    CodeSelectOption,
 } from "./CodeTabs";
 export {
-    withCodeTabs
+    withCodeTabs,
+    CodeSelect,
 } from "./CodeTabs";

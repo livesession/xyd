@@ -3,7 +3,7 @@ import { UXNode } from "openux-js";
 import React, { useState, useMemo, useContext } from "react";
 
 import { Example, ExampleRoot, ReferenceCategory, type Reference } from "@xyd-js/uniform";
-import { CodeSample, type CodeThemeBlockProps } from "@xyd-js/components/coder";
+import { CodeSample, CodeSelect, type CodeThemeBlockProps } from "@xyd-js/components/coder";
 
 import { CodeExampleButtons } from "@/components/Code";
 import {
@@ -12,6 +12,7 @@ import {
   useSdkLanguage,
   useSyntaxHighlight,
 } from "@/components/Atlas/AtlasContext";
+import { contentTypesMin } from "@/components/Atlas/contentTypes";
 
 import * as cn from "./ApiRefSamples.styles";
 
@@ -70,6 +71,7 @@ export function ApiRefSamples({ reference, examples, singleExampleTab }: ApiRefS
             examples={samples}
             name={String(i)}
             description={description}
+            response={kind === "response"}
             singleExampleTab={singleExampleTab}
             // "Run request" only makes sense on REQUEST samples, not response bodies.
             codeActions={kind === "response" ? undefined : codeActions}
@@ -89,15 +91,18 @@ interface CodeSampleItemProps {
   examples: Example[];
   name: string;
   description?: string;
+  /** A group of responses: its examples are the statuses, each code's tabs
+   * the status's content types. */
+  response?: boolean;
   singleExampleTab?: boolean;
   codeActions?: React.ReactNode;
   onExampleChange: (example: Example) => void;
 }
 
 function CodeSampleItem(props: CodeSampleItemProps) {
-  const { currentExample, examples, name, description, singleExampleTab, codeActions, onExampleChange } =
+  const { currentExample, examples, name, description, response, singleExampleTab, codeActions, onExampleChange } =
     props;
-  const { markdownFormat, codeSample } = useContext(AtlasContext);
+  const { markdownFormat, codeSample, responses, contentTypes } = useContext(AtlasContext);
   const syntaxHighlight = useSyntaxHighlight();
   // The page-shared language (header signature + type variants + every code
   // sample stay in sync). null outside a SdkLanguageProvider → uncontrolled.
@@ -112,13 +117,34 @@ function CodeSampleItem(props: CodeSampleItemProps) {
   const showButtons =
     examples?.length > 1 ||
     (!!singleExampleTab && examples?.length === 1 && !!examples[0]?.codeblock?.title);
-  const buttons = showButtons && (
+  // atlas.responses.statuses: "dropdown" — a response's statuses are picked in
+  // its code's header, before the content types, instead of a row of tabs
+  // above it (an interactive page only: the markdown format lists them all)
+  const statusDropdown =
+    showButtons && !!response && responses?.statuses === "dropdown" && !shouldRenderAllExamples;
+  const buttons = showButtons && !statusDropdown && (
     <CodeExampleButtons
       activeExample={currentExample}
       examples={examples}
       onClick={onExampleChange}
     />
   );
+  const statusSelect = statusDropdown ? (
+    <CodeSelect
+      label="Response status"
+      value={String(Math.max(0, examples.indexOf(currentExample)))}
+      options={examples.map((example, index) => ({
+        value: String(index),
+        label: example.codeblock?.title || String(index + 1),
+      }))}
+      onValueChange={(value) => {
+        const example = examples[Number(value)];
+        if (example) onExampleChange(example);
+      }}
+    />
+  ) : undefined;
+  // atlas.contentTypes: a response code's tabs are its content types
+  const languagesMin = response ? contentTypesMin(contentTypes) : undefined;
 
   const singleCodeSample = (
     <UXNode name="APIRefSample" props={currentExample}>
@@ -132,6 +158,8 @@ function CodeSampleItem(props: CodeSampleItemProps) {
         languageIcons={codeSample?.languageIcons}
         renderLanguage={codeSample?.renderLanguage}
         codeActions={codeActions}
+        codeControls={statusSelect}
+        languagesMin={languagesMin}
         activeLang={sdkLang?.language}
         onLangChange={sdkLang?.setLanguage}
       />
