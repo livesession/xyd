@@ -140,6 +140,17 @@ for (const engine of ENGINES) {
             await expect(expanded(page)).toHaveCount(1);
         });
 
+        test("a row's method is a badge after its title, the default of atlas.sidebar.methods", async ({ page }) => {
+            await goto(page, '/createPet');
+
+            const row = link(page, 'Create pet');
+            await expect(row.locator('[data-atlas-oas-method="POST"] xyd-badge')).toHaveText('POST');
+            await expect(row.locator('[part="method-icon"]')).toHaveCount(0);
+            const title = (await row.locator('[part="item-title"]').boundingBox())!;
+            const badge = (await row.locator('xyd-badge').boundingBox())!;
+            expect(badge.x).toBeGreaterThan(title.x);
+        });
+
         test('an object page opens the objects group and its own sub-group, every area stays folded', async ({ page }) => {
             await goto(page, '/objects/Order');
 

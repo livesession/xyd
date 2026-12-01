@@ -1,0 +1,17 @@
+{
+  "theme": {
+    "name": "gusto",
+    "appearance": {
+      "search": false,
+      "colorScheme": false
+    }
+  },
+  "api": {
+    "openapi": "./openapi.yaml"
+  },
+  "atlas": {
+    "sidebar": {
+      "methods": "icon"
+    }
+  }
+}
