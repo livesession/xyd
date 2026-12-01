@@ -14,7 +14,10 @@ export function useSidebarTree(): [React.ReactElement[], { initialActiveItems: a
     const groups = useSidebarGroups()
     const {activeHref} = useSidebarActive()
 
-    const pathname = trailingSlash(location.pathname)
+    // The site's root stays `/` (its trimmed form is ""), so a sidebar entry for
+    // the root page (`index`, linked to `/`) is the current one there; a row
+    // without an href never matches it (sidebarActivePath).
+    const pathname = trailingSlash(location.pathname) || "/"
     // A scroll-spy host (the editor) can override the active href, so the sidebar
     // follows the scrolled-to reference instead of the route.
     const effectiveHref = activeHref ?? pathname

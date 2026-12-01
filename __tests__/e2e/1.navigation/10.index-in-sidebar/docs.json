@@ -1,0 +1,20 @@
+{
+  "theme": {
+    "name": "gusto",
+    "appearance": {
+      "search": false,
+      "colorScheme": false
+    }
+  },
+  "navigation": {
+    "sidebar": [
+      {
+        "group": "Get started",
+        "pages": [
+          { "page": "index", "title": "Introduction" },
+          "guide"
+        ]
+      }
+    ]
+  }
+}
