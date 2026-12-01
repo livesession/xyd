@@ -1,0 +1,80 @@
+openapi: 3.0.3
+info:
+  title: Reports
+  version: 1.0.0
+servers:
+  - url: https://api.example.com
+tags:
+  - name: reports
+paths:
+  /reports:
+    post:
+      operationId: createReport
+      summary: Create report
+      tags: [reports]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+      responses:
+        '201':
+          description: The report.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '400':
+          description: A bad request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /reports/{id}:
+    get:
+      operationId: getReport
+      summary: Get report
+      tags: [reports]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The report, as JSON or CSV.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+            text/csv:
+              schema:
+                type: string
+                example: "id,status"
+        '404':
+          description: No such report.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    Report:
+      type: object
+      properties:
+        id:
+          type: string
+          example: rep_1
+        status:
+          type: string
+          example: ready
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          example: report_not_found

@@ -116,7 +116,13 @@ export const CodeTabsLanguagesHost = css`
             align-items: center;
         }
 
-        [part="language-select-trigger"] {
+        [part="code-controls"] {
+            display: flex;
+            align-items: center;
+        }
+
+        [part="language-select-trigger"],
+        [part="code-select-trigger"] {
             all: unset;
             box-sizing: border-box;
 
@@ -141,13 +147,15 @@ export const CodeTabsLanguagesHost = css`
             }
         }
 
-        [part="language-select-value"] {
+        [part="language-select-value"],
+        [part="code-select-value"] {
             display: inline-flex;
             align-items: center;
             gap: 6px;
         }
 
-        [part="language-select-arrow"] {
+        [part="language-select-arrow"],
+        [part="code-select-arrow"] {
             display: inline-flex;
             opacity: 0.7;
         }

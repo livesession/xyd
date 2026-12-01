@@ -3,6 +3,10 @@ import { createContext, createElement, useCallback, useContext, useState, type R
 import { type Theme } from "@code-hike/lighter";
 import { SDK_LANGUAGE_STORAGE_KEY, useSdkLanguageStore } from "@xyd-js/components/coder";
 
+import type { AtlasContentTypesConfig } from "./contentTypes";
+
+export type { AtlasContentTypesConfig } from "./contentTypes";
+
 export interface VariantToggleConfig {
     key: string;
     defaultValue: string;
@@ -31,6 +35,13 @@ export interface AtlasCodeSampleConfig {
     renderLanguage?: (lang: string, meta?: string) => ReactNode;
 }
 
+export interface AtlasResponsesConfig {
+    /** How a response's status codes are picked in the examples: a row of
+     * tabs above its code (default) or a dropdown in its code's header, before
+     * its content types (`atlas.responses.statuses`). */
+    statuses?: "tabs" | "dropdown";
+}
+
 export interface AtlasPlaygroundConfig {
     /** Called when the user clicks "Run request" on a REST operation — the host
      * opens its API playground (e.g. a modal mounting the apiatlas widget), seeded
@@ -48,6 +59,10 @@ export const AtlasContext = createContext<{
     codeSample?: AtlasCodeSampleConfig,
     sdkTypes?: AtlasSdkTypesConfig,
     playground?: AtlasPlaygroundConfig,
+    /** `atlas.responses`: how the examples pick a response's status. */
+    responses?: AtlasResponsesConfig,
+    /** `atlas.contentTypes`: when a content-type switch shows. */
+    contentTypes?: AtlasContentTypesConfig,
     /** The page's actions (copy page, install, …) on the title's line: the
      * FIRST reference of the page draws its title in a row of its own, above
      * its columns, with these at the row's end. Omit to keep the title in the
