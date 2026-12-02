@@ -247,7 +247,9 @@ export class BaseTheme extends Theme {
                 <$Breadcrumbs />
 
                 {/* an API reference page draws its title — and the header
-                    controls on that title's line — itself */}
+                    controls on that title's line — itself. Here they go
+                    right before the content, so a page that opens with its
+                    h1 gets them on that h1's line (the decorator's styles) */}
                 {isReferencePage(meta) ? null : <FwContextControls appearance="header" />}
 
                 {children}

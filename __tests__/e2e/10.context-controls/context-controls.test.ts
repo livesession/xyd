@@ -247,6 +247,57 @@ for (const engine of ENGINES) {
             await expect(panel).toHaveCount(0);
         });
 
+        // ── content pages: the title's line ─────────────────────────────────
+
+        const contentTitle = (page: Page) => page.locator('xyd-content-decorator > h1').first();
+
+        test("a content page that opens with its h1: the header controls on that h1's line, at its end", async ({ page }) => {
+            await page.setViewportSize({ width: 1440, height: 900 });
+            await goto(page, '/docs/toolkit');
+
+            const header = slot(page, 'header');
+            await expect(header.locator('[part="context-install-trigger"]')).toBeVisible();
+            await expect(contentTitle(page)).toHaveText('Toolkit');
+
+            const title = (await contentTitle(page).boundingBox())!;
+            const box = (await header.boundingBox())!;
+            // the same line: the boxes overlap vertically, the controls after the title
+            expect(box.y).toBeLessThan(title.y + title.height);
+            expect(box.y + box.height).toBeGreaterThan(title.y);
+            expect(box.x).toBeGreaterThan(title.x + title.width - 1);
+            // centred on the title's line
+            expect(Math.abs((box.y + box.height / 2) - (title.y + title.height / 2))).toBeLessThan(2);
+            // at the end of the content's column
+            const content = (await page.locator('xyd-content-decorator').first().boundingBox())!;
+            expect(Math.abs((box.x + box.width) - (content.x + content.width))).toBeLessThan(2);
+            // what follows the title starts below both
+            const next = (await page.getByText('toolkit-page-marker').boundingBox())!;
+            expect(next.y).toBeGreaterThanOrEqual(Math.max(title.y + title.height, box.y + box.height) - 1);
+        });
+
+        test('a narrow content page: the title drops below the header controls, whole', async ({ page }) => {
+            await page.setViewportSize({ width: 390, height: 844 });
+            await goto(page, '/docs/toolkit');
+
+            const header = slot(page, 'header');
+            await expect(header.locator('[part="context-install-trigger"]')).toBeVisible();
+            const title = (await contentTitle(page).boundingBox())!;
+            const box = (await header.boundingBox())!;
+            expect(title.y).toBeGreaterThanOrEqual(box.y + box.height - 1);
+            expect(box.x + box.width).toBeLessThanOrEqual(390 + 1);
+            expect(title.x + title.width).toBeLessThanOrEqual(390 + 1);
+        });
+
+        test('a content page that opens with no h1: the header controls stay above its content', async ({ page }) => {
+            await goto(page, '/docs/untitled');
+
+            const header = slot(page, 'header');
+            await expect(header.locator('button', { hasText: 'Copy page' })).toBeVisible();
+            const box = (await header.boundingBox())!;
+            const first = (await page.getByText('untitled-page-marker').boundingBox())!;
+            expect(first.y).toBeGreaterThanOrEqual(box.y + box.height - 1);
+        });
+
         // ── API reference pages ─────────────────────────────────────────────
 
         // an operation's page is at <route>/<operationId>
