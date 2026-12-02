@@ -60,7 +60,9 @@ export function useContextControls(appearance?: ContextControlAppearance): Resol
  * a split button), install panels, the content-version switcher, and custom
  * components. Renders nothing when the slot is empty, so themes mount it
  * unconditionally. `placement="title"`: the controls of a title's line (an
- * API reference page's), aligned to its end.
+ * API reference page's), aligned to its end. A content page's `header` slot
+ * goes right before the page's content: when that opens with an h1, the
+ * content decorator's styles put the slot on the h1's line, at its end.
  */
 export function FwContextControls({ appearance, placement }: {
     appearance: ContextControlAppearance
