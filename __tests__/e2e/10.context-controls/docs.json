@@ -16,6 +16,7 @@
                         "group": "Pages",
                         "pages": [
                             "docs/plain",
+                            "docs/untitled",
                             {
                                 "page": "docs/angular/logs",
                                 "source": "docs/logs.angular"

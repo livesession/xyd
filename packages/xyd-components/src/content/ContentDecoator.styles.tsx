@@ -161,6 +161,23 @@ export default {
                 font-weight: var(--xyd-font-weight-semibold);
             }
 
+            /* The page's header controls on its title's line: when the page
+               opens with its h1, the controls (drawn just before it) float to
+               the line's end, one h1 line tall so they center on it. The h1
+               keeps the room beside them: a heading is a table (or a flex) box,
+               which never runs under a float, so a long title wraps there, and
+               drops below the controls when even that room is too narrow. The
+               block after the title starts below both. */
+            & > [part="context-controls"][data-appearance="header"]:has(+ h1) {
+                float: inline-end;
+                min-height: var(--xyd-line-height-2xl);
+                margin-inline-start: var(--space-xlarge);
+                margin-block-end: var(--space-small);
+            }
+            & > [part="context-controls"][data-appearance="header"]:has(+ h1) + h1 + * {
+                clear: both;
+            }
+
             xyd-grid-decorator {
                 @media (min-width: 1025px) and (max-width: 1400px) {
                     ul ul {
